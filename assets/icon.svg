@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff477e"/>
+      <stop offset="55%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#5b21b6"/>
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff477e"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#bgGrad)"/>
+  <path d="M34 20 h60 a14 14 0 0 1 14 14 v48 l-26 26 h-48 a14 14 0 0 1 -14 -14 v-60 a14 14 0 0 1 14 -14 z" fill="#ffffff"/>
+  <path d="M108 82 l-26 26 v-16 a10 10 0 0 1 10 -10 z" fill="#e9d5ff"/>
+  <!-- Barras de onda de sonido -->
+  <rect x="32" y="53" width="8" height="22" rx="4" fill="#ff477e"/>
+  <rect x="45" y="41" width="8" height="46" rx="4" fill="url(#waveGrad)"/>
+  <rect x="58" y="33" width="8" height="62" rx="4" fill="#7c3aed"/>
+  <rect x="71" y="43" width="8" height="38" rx="4" fill="#9333ea"/>
+  <rect x="84" y="52" width="8" height="20" rx="4" fill="#06b6d4"/>
+</svg>
