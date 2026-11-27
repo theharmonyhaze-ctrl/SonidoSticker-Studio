@@ -349,6 +349,19 @@
     box-shadow: 0 10px 28px rgba(15, 10, 34, 0.48); white-space: nowrap; max-width: 80vw; overflow: hidden; text-overflow: ellipsis;
   }
   .wa-drop-label.show { display: block; }
+  .drag-ghost {
+    position: fixed; z-index: 2147483002; pointer-events: none; display: none;
+    width: 96px; height: 96px; transform: translate(-50%, -50%);
+    border-radius: 14px; padding: 6px; background: rgba(14, 16, 28, 0.84);
+    border: 2px solid #ff4d7d; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    align-items: center; justify-content: center;
+  }
+  .drag-ghost.show { display: flex; }
+  .drag-ghost img { width: 82px; height: 82px; object-fit: contain; pointer-events: none; }
+  .drag-ghost-tag {
+    position: absolute; right: -6px; bottom: -6px; padding: 2px 7px; border-radius: 999px;
+    background: linear-gradient(135deg, #ff4d7d 0%, #8b5cf6 100%); color: #fff; font-size: 11px; font-weight: 800;
+  }
 
   /* Notificación flotante (toast) */
   .toast {
@@ -553,6 +566,8 @@
     // ------------------------------------------------------------ overlays globales (toast + resaltador de destino en WA)
     const waDropRing = el("div", { class: "wa-drop-ring" });
     const waDropLabel = el("div", { class: "wa-drop-label" });
+    const dragGhostImg = el("img", { alt: "" });
+    const dragGhost = el("div", { class: "drag-ghost" }, dragGhostImg, el("span", { class: "drag-ghost-tag" }, "🔊"));
     const toastEl = el("div", { class: "toast" });
 
     // Notificación periódica de apoyo en PayPal (cada 1 minuto) mediante POST oculto (sin mostrar correo)
@@ -605,7 +620,7 @@
       el("div", { class: "support-amounts" }, ...amountChips, customAmountInput),
       el("div", { class: "support-popup-actions" }, supportCtaBtn)
     );
-    shadow.append(waDropRing, waDropLabel, toastEl, supportPopup);
+    shadow.append(waDropRing, waDropLabel, dragGhost, toastEl, supportPopup);
 
     let supportHideTimer = 0;
     let supportHovering = false;
@@ -720,18 +735,104 @@
       shelfStrip
     );
 
-    function startOutboundDrag(ev, artifact, previewEl, syncMetaFn) {
-      state.outboundDrag = { artifact, syncMetaFn: syncMetaFn || null };
-      if (ev.dataTransfer) {
-        ev.dataTransfer.effectAllowed = "copy";
-        try {
-          ev.dataTransfer.setData(OUTBOUND_MIME, "1");
-          ev.dataTransfer.setData("text/plain", "SonidoSticker");
-        } catch (_e) {}
-        if (previewEl && previewEl.complete && previewEl.naturalWidth > 0) {
-          try { ev.dataTransfer.setDragImage(previewEl, 56, 56); } catch (_e) {}
-        }
-      }
+    function bindPointerDragToWhatsApp(elem, { getArtifact, getImgSrc, syncMetaFn = null, onClick = null }) {
+      elem.style.touchAction = "none";
+      elem.addEventListener("pointerdown", (downEv) => {
+        if (downEv.button !== 0 || state.busy) return;
+        const artifact = getArtifact();
+        if (!artifact) return;
+        downEv.preventDefault();
+
+        const startX = downEv.clientX;
+        const startY = downEv.clientY;
+        let dragging = false;
+
+        const onMove = (moveEv) => {
+          const dx = moveEv.clientX - startX;
+          const dy = moveEv.clientY - startY;
+          if (!dragging && Math.hypot(dx, dy) < 6) return;
+          if (!dragging) {
+            dragging = true;
+            state.outboundDrag = { artifact, syncMetaFn };
+            dragGhostImg.src = getImgSrc() || "";
+            dragGhost.classList.add("show");
+            document.body.style.cursor = "grabbing";
+          }
+          dragGhost.style.left = `${moveEv.clientX}px`;
+          dragGhost.style.top = `${moveEv.clientY}px`;
+
+          const zone = resolveWhatsAppDropZone(moveEv.clientX, moveEv.clientY);
+          if (!zone) {
+            hideWaDropOverlay();
+            return;
+          }
+          if (zone.kind === "sidebar" || zone.kind === "main") {
+            positionWaDropOverlay(
+              zone.rect,
+              `🔊 Soltar para enviar como sticker con audio a «${zone.title}»`,
+              moveEv.clientX,
+              moveEv.clientY
+            );
+          } else {
+            positionWaDropOverlay(
+              null,
+              "Arrastra sobre el chat abierto o sobre una conversación de la lista",
+              moveEv.clientX,
+              moveEv.clientY
+            );
+          }
+        };
+
+        const cleanup = () => {
+          window.removeEventListener("pointermove", onMove, true);
+          window.removeEventListener("pointerup", onUp, true);
+          window.removeEventListener("pointercancel", onCancel, true);
+          dragGhost.classList.remove("show");
+          hideWaDropOverlay();
+          document.body.style.cursor = "";
+          state.outboundDrag = null;
+        };
+
+        const onCancel = () => cleanup();
+
+        const onUp = async (upEv) => {
+          const wasDragging = dragging;
+          cleanup();
+          if (!wasDragging) {
+            if (onClick) onClick();
+            return;
+          }
+          const zone = resolveWhatsAppDropZone(upEv.clientX, upEv.clientY);
+          if (!zone || zone.kind === "none") {
+            showToast("Suelta el sticker sobre un chat abierto o sobre un contacto de la lista.", { isError: true });
+            return;
+          }
+          try {
+            await runExclusive(async () => {
+              if (syncMetaFn) await syncMetaFn();
+              let targetChat = zone.chat;
+              if (!targetChat && zone.kind === "sidebar" && zone.row) {
+                showToast(`⏳ Abriendo «${zone.title}»…`, { ms: 0 });
+                targetChat = await App.whatsapp.activateSidebarRowFallback(zone.row);
+              }
+              showToast(`⏳ Enviando sticker con audio a «${zone.title}»…`, { ms: 0 });
+              const res = await App.whatsapp.sendAudioSticker(artifact, {
+                targetChat,
+                destination: "abierto",
+                openForward: false,
+                onProgress: (txt) => showToast(`⏳ ${txt}`, { ms: 0 }),
+              });
+              showToast(`✅ Sticker con audio enviado a «${res.chatTitle || zone.title}»`);
+            });
+          } catch (err) {
+            showToast("Error al enviar sticker: " + err.message, { isError: true, ms: 4500 });
+          }
+        };
+
+        window.addEventListener("pointermove", onMove, true);
+        window.addEventListener("pointerup", onUp, true);
+        window.addEventListener("pointercancel", onCancel, true);
+      });
     }
 
     function addToSessionShelf(artifact) {
@@ -757,13 +858,16 @@
       shelfBox.classList.toggle("has-items", state.shelf.length > 0);
       shelfCount.textContent = `${state.shelf.length} en sesión`;
       for (const item of state.shelf) {
-        const img = el("img", { src: item.imgUrl, alt: "Sticker con audio" });
+        const img = el("img", { src: item.imgUrl, alt: "Sticker con audio", draggable: false });
         const tile = el("div", {
           class: "shelf-tile",
-          draggable: true,
-          title: "Arrastra hacia un chat de WhatsApp para enviarlo como sticker con audio · Clic para escuchar",
-          ondragstart: (ev) => startOutboundDrag(ev, item.artifact, img, null),
-          onclick: () => {
+          draggable: false,
+          title: "Mantén pulsado y arrastra hacia un chat de WhatsApp para enviarlo · Clic para escuchar",
+        }, img, el("span", null, `🔊 ${formatTime(item.artifact.info.audioDuration)}`));
+        bindPointerDragToWhatsApp(tile, {
+          getArtifact: () => item.artifact,
+          getImgSrc: () => item.imgUrl,
+          onClick: () => {
             const u = img.src;
             img.src = "";
             img.src = u;
@@ -771,7 +875,7 @@
             shelfAudio.currentTime = 0;
             shelfAudio.play().catch(() => {});
           },
-        }, img, el("span", null, `🔊 ${formatTime(item.artifact.info.audioDuration)}`));
+        });
         shelfStrip.append(tile);
       }
     }
@@ -1542,12 +1646,12 @@
       const barFill = el("div");
       const statusBox = el("div", { class: "status" });
 
-      const previewImg = el("img", { class: "thumb", alt: "Sticker listo para arrastrar" });
+      const previewImg = el("img", { class: "thumb", alt: "Sticker listo para arrastrar", draggable: false });
       const dragCard = el("div", {
         class: "drag-sticker-card",
-        draggable: true,
-        title: "Arrastra y suelta este sticker sobre cualquier chat de WhatsApp para enviarlo como sticker con audio",
-      }, previewImg, el("div", { class: "drag-badge" }, "✋ Arrastra a WhatsApp para enviar como sticker"));
+        draggable: false,
+        title: "Mantén pulsado y arrastra este sticker sobre cualquier chat de WhatsApp para enviarlo con audio",
+      }, previewImg, el("div", { class: "drag-badge" }, "✋ Mantén y arrastra a WhatsApp para enviar como sticker"));
 
       const previewAudio = el("audio", { controls: true });
       const previewInfo = el("div", { class: "muted", style: "margin-top:4px" });
@@ -1615,12 +1719,11 @@
         persistMeta();
       }
 
-      dragCard.addEventListener("dragstart", (ev) => {
-        if (!built.artifact || state.busy) {
-          ev.preventDefault();
-          return;
-        }
-        startOutboundDrag(ev, built.artifact, previewImg, () => syncLatestMetadata(built.artifact));
+      bindPointerDragToWhatsApp(dragCard, {
+        getArtifact: () => built.artifact,
+        getImgSrc: () => previewImg.src,
+        syncMetaFn: () => syncLatestMetadata(built.artifact),
+        onClick: () => syncPlayBtn.click(),
       });
 
       buildBtn.addEventListener("click", async () => {
@@ -2301,6 +2404,7 @@
       for (const elNode of info.dragHosts) {
         try {
           if (elNode && elNode.draggable !== true) elNode.setAttribute("draggable", "true");
+          if (elNode && elNode.style) elNode.style.webkitUserDrag = "element";
         } catch (_e) {}
       }
     }
@@ -2343,18 +2447,27 @@
         };
       }
 
-      // ¿Sobre la conversación abierta (#main)?
-      const mainPane = under.closest ? under.closest("#main") : null;
-      if (mainPane) {
-        const activeInfo = App.whatsapp.getActiveChatInfo();
-        if (activeInfo) {
-          return {
-            kind: "main",
-            rect: mainPane.getBoundingClientRect(),
-            chat: activeInfo.chat,
-            row: null,
-            title: activeInfo.title,
-          };
+      // ¿Sobre la conversación abierta (#main o cualquier panel de conversación cuando hay chat activo)?
+      const mainPane = (under.closest && (under.closest("#main") || under.closest('[data-testid="conversation-panel-wrapper"]'))) || null;
+      const activeInfo = App.whatsapp.getActiveChatInfo();
+      if (mainPane && activeInfo) {
+        return {
+          kind: "main",
+          rect: mainPane.getBoundingClientRect(),
+          chat: activeInfo.chat,
+          row: null,
+          title: activeInfo.title,
+        };
+      }
+      // Respaldo: si está fuera de la barra lateral y fuera del panel y hay un chat abierto visible
+      const inSide = !!(under.closest && under.closest("#pane-side"));
+      if (!inSide && activeInfo) {
+        const fallbackPane = document.querySelector("#main") || document.querySelector('[data-testid="conversation-panel-wrapper"]');
+        if (fallbackPane) {
+          const r = fallbackPane.getBoundingClientRect();
+          if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+            return { kind: "main", rect: r, chat: activeInfo.chat, row: null, title: activeInfo.title };
+          }
         }
       }
 
