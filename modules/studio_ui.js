@@ -423,6 +423,11 @@
     background: rgba(139, 92, 246, 0.12); color: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer; white-space: nowrap;
   }
   .support-copy-btn:hover { background: rgba(139, 92, 246, 0.24); }
+  .support-dismiss-btn {
+    align-self: center; background: none; border: none; padding: 2px 6px; margin-top: -2px;
+    color: inherit; opacity: 0.62; font-size: 11px; text-decoration: underline; cursor: pointer;
+  }
+  .support-dismiss-btn:hover { opacity: 0.95; }
   @keyframes popSlideIn {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
@@ -611,6 +616,13 @@
       else amountChips.forEach((btn) => btn.classList.remove("active"));
     });
 
+    const SUPPORT_MUTED_KEY = "sonidosticker_support_muted_v1";
+    const supportDismissBtn = el("button", {
+      class: "support-dismiss-btn",
+      type: "button",
+      textContent: "No volver a mostrar, no quiero apoyar",
+    });
+
     const supportPopup = el("div", { class: "support-popup", role: "status" },
       el("div", { class: "support-popup-top" },
         el("div", null,
@@ -618,13 +630,16 @@
           el("div", { class: "support-popup-desc" }, "Si te ayuda a crear stickers con audio, puedes apoyar el proyecto con un aporte voluntario seguro vía PayPal.")),
         supportCloseBtn),
       el("div", { class: "support-amounts" }, ...amountChips, customAmountInput),
-      el("div", { class: "support-popup-actions" }, supportCtaBtn)
+      el("div", { class: "support-popup-actions" }, supportCtaBtn),
+      supportDismissBtn
     );
     shadow.append(waDropRing, waDropLabel, dragGhost, toastEl, supportPopup);
 
     let supportHideTimer = 0;
     let supportHovering = false;
     let pendingSupportReminder = false;
+    let supportMuted = !!prefs.read(SUPPORT_MUTED_KEY, false);
+    let supportIntervalId = 0;
 
     function hideSupportPopup() {
       clearTimeout(supportHideTimer);
@@ -641,6 +656,7 @@
     }
 
     function showSupportPopup(autoHide = true) {
+      if (autoHide && supportMuted) return;
       if (autoHide && document.visibilityState !== "visible") {
         pendingSupportReminder = true;
         return;
@@ -653,6 +669,16 @@
     }
 
     supportCloseBtn.addEventListener("click", hideSupportPopup);
+    supportDismissBtn.addEventListener("click", () => {
+      supportMuted = true;
+      pendingSupportReminder = false;
+      prefs.write(SUPPORT_MUTED_KEY, true);
+      if (supportIntervalId) {
+        clearInterval(supportIntervalId);
+        supportIntervalId = 0;
+      }
+      hideSupportPopup();
+    });
     supportCtaBtn.addEventListener("click", () => {
       submitPayPalCheckout(chosenSupportAmount);
       hideSupportPopup();
@@ -666,9 +692,11 @@
       if (supportPopup.classList.contains("show")) scheduleSupportAutoHide();
     });
 
-    setInterval(() => showSupportPopup(true), SUPPORT_REMINDER_MS);
+    if (!supportMuted) {
+      supportIntervalId = setInterval(() => showSupportPopup(true), SUPPORT_REMINDER_MS);
+    }
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && pendingSupportReminder) {
+      if (document.visibilityState === "visible" && pendingSupportReminder && !supportMuted) {
         showSupportPopup(true);
       }
     });
