@@ -4,7 +4,7 @@ Extensión de navegador para **Chrome, Brave y Edge** que permite crear, editar 
 
 Arrastra stickers directamente desde WhatsApp Web para agregarles sonido, extrae audios desde enlaces de **TikTok**, graba tu propia voz o convierte videos, imágenes y GIFs — y **arrastra el sticker resultante de vuelta a cualquier chat para enviarlo como sticker con audio**.
 
-> **[⬇️ Descargar última versión (`SonidoSticker_Studio.zip`)](https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio/releases/latest/download/SonidoSticker_Studio.zip)** · **[📦 Ver todos los Releases](https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio/releases)**
+> **[🌐 Probar App Web en vivo](https://theharmonyhaze-ctrl.github.io/SonidoSticker-Studio/)** · **[⬇️ Descargar Extensión (`SonidoSticker_Studio.zip`)](https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio/releases/latest/download/SonidoSticker_Studio.zip)** · **[🔒 Privacidad](https://theharmonyhaze-ctrl.github.io/SonidoSticker-Studio/privacidad.html)**
 
 ---
 
