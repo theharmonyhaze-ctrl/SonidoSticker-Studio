@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de Privacidad — SonidoSticker Studio</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .policy-wrap { max-width: 820px; margin: 28px auto 50px; padding: 0 18px; }
+    .policy-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 26px 28px; line-height: 1.65;
+    }
+    .policy-card h1 {
+      margin: 0 0 6px; font-size: 24px;
+      background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .policy-card h2 { margin: 22px 0 8px; font-size: 16.5px; color: var(--accent); }
+    .policy-card ul { padding-left: 20px; margin: 6px 0 12px; }
+    .policy-card li { margin: 5px 0; }
+    .policy-meta { font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--accent); text-decoration: none; font-weight: 650; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <main class="policy-wrap">
+    <a class="back-link" href="index.html">← Volver a SonidoSticker Studio</a>
+    <article class="policy-card">
+      <h1>Política de Privacidad — SonidoSticker Studio</h1>
+      <div class="policy-meta">Última actualización: 27 de noviembre de 2026 · Aplica a la extensión de navegador y la aplicación web SonidoSticker Studio.</div>
+
+      <h2>1. Resumen general</h2>
+      <p>
+        <strong>SonidoSticker Studio</strong> está diseñada con un enfoque de privacidad prioritaria. Todo el procesamiento multimedia (conversión de imágenes, GIFs, stickers WebP y videos, recorte de audio, grabación temporal de voz y codificación Opus/Ogg) se realiza <strong>localmente dentro del navegador del usuario</strong>. No operamos servidores propios para recolectar, almacenar ni analizar archivos, mensajes o datos personales.
+      </p>
+
+      <h2>2. Datos que NO recopilamos</h2>
+      <ul>
+        <li>No recopilamos información de identificación personal (nombre, dirección, número de teléfono, correo electrónico).</li>
+        <li>No leemos, almacenamos ni enviamos a terceros tus mensajes, contactos, chats ni sesión de WhatsApp Web.</li>
+        <li>No guardamos historial de navegación, analíticas, telemetría ni cookies de seguimiento.</li>
+        <li>No vendemos, alquilamos ni transferimos datos de usuarios a terceros.</li>
+      </ul>
+
+      <h2>3. Uso de permisos de la extensión</h2>
+      <ul>
+        <li><strong><code>https://web.whatsapp.com/*</code></strong>: necesario únicamente para mostrar el panel lateral de SonidoSticker Studio dentro de WhatsApp Web, permitir arrastrar stickers locales y enviar el sticker con audio creado por el usuario mediante la propia interfaz de WhatsApp Web.</li>
+        <li><strong>Dominios de extracción de audio de TikTok (<code>tikwm.com</code> y CDN de medios de TikTok)</strong>: se utilizan <strong>exclusivamente</strong> cuando el usuario pega de forma manual un enlace público de TikTok y pulsa «Extraer audio». En ese instante la extensión solicita la pista de audio pública al enlace indicado para cargarla en el recortador local; no se envían datos personales ni de WhatsApp.</li>
+      </ul>
+
+      <h2>4. Almacenamiento local</h2>
+      <p>
+        La extensión y la aplicación web guardan únicamente preferencias básicas de interfaz en el almacenamiento local del navegador (<code>localStorage</code>), como la pestaña activa, posición del panel, tema claro/oscuro y metadatos opcionales del paquete de stickers escritos por el usuario (emoji, nombre de paquete y autor). Estos datos permanecen exclusivamente en tu dispositivo y puedes borrarlos limpiando los datos del sitio en tu navegador.
+      </p>
+
+      <h2>5. Acceso al micrófono</h2>
+      <p>
+        El micrófono solo se activa si el usuario pulsa explícitamente el botón «Grabar voz» y concede permiso en su navegador. El audio grabado permanece únicamente en memoria local para ser convertido en sticker y nunca se envía a servidores propios.
+      </p>
+
+      <h2>6. Enlaces externos</h2>
+      <p>
+        La interfaz incluye un botón opcional para realizar aportes voluntarios a través de PayPal. Al pulsarlo se abre el sitio oficial de PayPal en una pestaña nueva, sujeto a la política de privacidad de PayPal.
+      </p>
+
+      <h2>7. Contacto y actualizaciones</h2>
+      <p>
+        Cualquier actualización futura de esta política se publicará en esta misma página. Para consultas o soporte técnico sobre la extensión, puedes abrir un reporte en el repositorio oficial del proyecto en GitHub:
+        <a href="https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">github.com/theharmonyhaze-ctrl/SonidoSticker-Studio</a>.
+      </p>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:24px 0">
+      <h2>Privacy Policy Summary (English)</h2>
+      <p>
+        <strong>SonidoSticker Studio</strong> processes all images, stickers, GIFs, videos, microphone recordings, WebP frames, and Ogg/Opus audio locally inside the user's browser. We do not collect, store, track, sell, or transmit personal data, chat messages, contacts, or WhatsApp sessions. Host permissions for <code>https://web.whatsapp.com/*</code> are used solely to render the studio panel and send user-created audio stickers through WhatsApp Web; TikTok/CDN host permissions are used exclusively when the user manually pastes a public TikTok link and clicks "Extract audio". Only basic UI preferences are stored locally via <code>localStorage</code>.
+      </p>
+    </article>
+  </main>
+</body>
+</html>

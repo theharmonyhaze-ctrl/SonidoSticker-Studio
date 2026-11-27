@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SonidoSticker Studio — Creador Web de Stickers con Audio</title>
+  <meta name="description" content="Crea stickers animados o estáticos con sonido para WhatsApp desde imágenes, GIFs, videos, micrófono o enlaces de TikTok, 100% en tu navegador.">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="assets/icon.svg" alt="SonidoSticker Studio" class="brand-logo">
+        <div>
+          <div class="brand-row">
+            <h1>SonidoSticker Studio</h1>
+            <span class="badge-web">App Web</span>
+          </div>
+          <p class="brand-sub">Stickers con audio para WhatsApp · Procesado en tu navegador · Máx. 1 MB</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnSupport" class="btn-support" type="button" title="Apoyar el proyecto vía PayPal">💛 Apoyar</button>
+        <a id="btnExtTop" class="btn-outline" href="https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio/releases/latest/download/SonidoSticker_Studio.zip" target="_blank" rel="noopener noreferrer">🧩 Extensión Chrome</a>
+        <button id="btnTheme" class="btn-icon-round" type="button" title="Cambiar tema claro / oscuro">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Banner informativo: App Web + Extensión para envío directo -->
+    <section class="ext-callout">
+      <div class="ext-callout-text">
+        <strong>⚡ Crea y prueba tus stickers con audio aquí mismo sin instalar nada.</strong>
+        <span>
+          Descarga tus archivos <code>.webp</code> + <code>.ogg</code> (o en <code>.zip</code>). Para <strong>arrastrar y enviar directo con sonido dentro de WhatsApp Web</strong> mientras se aprueba en Chrome Web Store, instala la extensión gratuita.
+        </span>
+      </div>
+      <div class="ext-callout-btns">
+        <a class="btn-primary-sm" href="https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio/releases/latest/download/SonidoSticker_Studio.zip" target="_blank" rel="noopener noreferrer">⬇️ Descargar extensión (.zip)</a>
+        <button id="btnToggleGuide" class="btn-ghost-sm" type="button">📖 Cómo instalar</button>
+      </div>
+    </section>
+
+    <section id="installGuide" class="guide-box hidden">
+      <h3>Cómo instalar la extensión en Chrome, Brave o Edge (30 segundos)</h3>
+      <ol>
+        <li>Descarga y descomprime <strong>SonidoSticker_Studio.zip</strong> en una carpeta fija.</li>
+        <li>Abre <code>chrome://extensions</code> (o <code>brave://extensions</code> / <code>edge://extensions</code>) y activa <strong>Modo de desarrollador</strong>.</li>
+        <li>Pulsa <strong>Cargar extensión sin empaquetar</strong> y elige la carpeta <code>SonidoSticker_Studio</code>.</li>
+        <li>Recarga WhatsApp Web y pulsa el ícono de <strong>SonidoSticker Studio</strong> para arrastrar stickers en ambos sentidos.</li>
+      </ol>
+    </section>
+
+    <!-- Selector de modo -->
+    <nav class="tabs" id="tabNav" aria-label="Modos de creación">
+      <button type="button" class="tab-btn active" data-tab="sticker">🧩 Sticker / Imagen / GIF + Audio</button>
+      <button type="button" class="tab-btn" data-tab="video">🎬 Video con sonido</button>
+      <button type="button" class="tab-btn" data-tab="mix">🎞️ Video + Otro audio</button>
+    </nav>
+
+    <!-- Workspace de dos columnas (Editor + Vista Previa WhatsApp) -->
+    <div class="studio-layout">
+      <div class="editor-col" id="editorHost"></div>
+
+      <aside class="preview-col">
+        <div class="preview-sticky">
+          <div class="card preview-panel">
+            <h3 class="card-title"><span class="step-badge">🔊</span> Vista previa estilo WhatsApp</h3>
+            <div class="wa-mock">
+              <div class="wa-mock-hdr">
+                <div class="wa-avatar">S</div>
+                <div>
+                  <div class="wa-chat-name">Vista previa del chat</div>
+                  <div class="wa-chat-status">Toca el sticker para probarlo con audio</div>
+                </div>
+              </div>
+              <div class="wa-mock-body" id="waMockBody">
+                <div class="wa-empty" id="waEmptyState">
+                  <div class="wa-empty-icon">✨</div>
+                  <div>Cuando generes un sticker con audio aparecerá aquí listo para probar y descargar.</div>
+                </div>
+                <div class="wa-bubble hidden" id="waBubble">
+                  <button type="button" class="wa-sticker-btn" id="waStickerTap" title="Toca para reproducir animación y audio juntos">
+                    <img id="waPreviewImg" alt="Vista previa del sticker">
+                    <span class="wa-sound-chip">🔊 Tocar</span>
+                  </button>
+                  <div class="wa-meta-line" id="waMetaLine">15:35 ✓✓</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="resultControls" class="result-controls hidden">
+              <audio id="resultAudio" controls></audio>
+              <div id="resultStats" class="stats-pill"></div>
+              <div class="download-grid">
+                <button type="button" id="btnDlZip" class="btn-primary">📦 Descargar todo (.zip)</button>
+                <button type="button" id="btnDlWebp" class="btn-soft">🖼️ Solo .webp</button>
+                <button type="button" id="btnDlOgg" class="btn-soft">🎵 Solo .ogg</button>
+              </div>
+              <p class="muted tiny-note">
+                Tip: por seguridad del navegador, arrastrar stickers directamente hacia WhatsApp Web solo es posible desde la <a href="https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio/releases/latest/download/SonidoSticker_Studio.zip" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700">extensión de Chrome/Brave/Edge</a>. Desde esta App Web puedes probarlos aquí y descargar el <code>.webp</code> + <code>.ogg</code>.
+              </p>
+            </div>
+          </div>
+
+          <div class="card gallery-card hidden" id="galleryCard">
+            <div class="gallery-hdr">
+              <span>🗂️ Stickers creados en esta sesión</span>
+              <span id="galleryCount" class="muted">0</span>
+            </div>
+            <div class="gallery-strip" id="galleryStrip"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>SonidoSticker Studio · Procesamiento multimedia local con WebCodecs y WebAudio · Proyecto independiente no afiliado a WhatsApp, Meta ni TikTok.</span>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <!-- Popup de apoyo PayPal (POST oculto, sin mostrar correo) -->
+  <div id="supportPopup" class="support-popup" role="dialog" aria-label="Apoyar el proyecto">
+    <div class="support-popup-top">
+      <div>
+        <div class="support-popup-title">¿Te gusta SonidoSticker Studio?</div>
+        <div class="support-popup-desc">Si te ayuda a crear stickers con audio, apoya el proyecto con un aporte voluntario seguro vía PayPal.</div>
+      </div>
+      <button id="supportCloseBtn" class="support-popup-close" type="button" title="Cerrar">×</button>
+    </div>
+    <div class="support-amounts" id="supportAmounts">
+      <button type="button" class="amt-chip" data-amt="2">$2</button>
+      <button type="button" class="amt-chip active" data-amt="5">$5</button>
+      <button type="button" class="amt-chip" data-amt="10">$10</button>
+      <input type="number" id="customAmountInput" class="amt-custom" min="1" step="1" placeholder="Otro $">
+    </div>
+    <div class="support-popup-actions">
+      <button id="supportPayBtn" type="button" class="support-popup-cta">💛 Apoyar $5 USD en PayPal</button>
+    </div>
+  </div>
+
+  <script src="js/codecs.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
