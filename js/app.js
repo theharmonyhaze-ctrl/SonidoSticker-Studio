@@ -418,7 +418,43 @@
     };
   }
 
-  function createAudioPanel(onChanged) {
+  function createTikTokVideoBar(onVideoLoaded, helperText = "Pega un link de TikTok para cargar el video completo con su audio original.") {
+    const ttIn = el("input", { type: "text", class: "tiktok-input", placeholder: "Pega un enlace de TikTok aquí (tiktok.com, vm.tiktok.com…)" });
+    const ttBtn = el("button", { class: "btn-soft", type: "button", textContent: "🎬 Cargar video + audio" });
+    const ttStatus = el("span", { class: "muted" }, helperText);
+    const bar = el("div", { class: "tiktok-bar" },
+      el("div", { class: "tiktok-row" }, ttIn, ttBtn),
+      el("div", { class: "tiktok-opts" }, ttStatus));
+
+    async function loadFromUrl(rawUrl) {
+      const clean = String(rawUrl || "").trim();
+      if (!clean || state.busy) return;
+      ttBtn.disabled = true;
+      ttStatus.textContent = "Descargando video y audio de TikTok…";
+      let out = null;
+      try {
+        out = await runExclusive(() => App.engine.fetchExternalMedia(clean, { mode: "video" }));
+      } catch (err) {
+        ttStatus.textContent = "Error: " + err.message;
+        showToast(err.message, true);
+        ttBtn.disabled = false;
+        return;
+      }
+      ttBtn.disabled = false;
+      if (out && out.file) {
+        ttIn.value = "";
+        ttStatus.textContent = `Video cargado: «${out.title}»`;
+        await onVideoLoaded(out.file, `TikTok · ${out.title}`);
+        showToast("🎬 Video y audio de TikTok cargados. Recorta el tramo que quieras.");
+      }
+    }
+
+    ttBtn.addEventListener("click", () => loadFromUrl(ttIn.value));
+    ttIn.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); loadFromUrl(ttIn.value); } });
+    return { node: bar, loadFromUrl };
+  }
+
+  function createAudioPanel(onChanged, { onUseFullTikTokVideo = null } = {}) {
     const micBtn = el("button", { class: "btn-soft", type: "button", textContent: "🎙️ Grabar voz" });
     const stopRecBtn = el("button", { class: "btn-danger", type: "button", style: "display:none" });
     const cancelRecBtn = el("button", { class: "btn-soft", type: "button", textContent: "Cancelar", style: "display:none" });
@@ -432,14 +468,17 @@
       extraButtons: [micBtn, stopRecBtn, cancelRecBtn],
     });
 
-    const ttIn = el("input", { type: "text", class: "tiktok-input", placeholder: "Pega un enlace de TikTok aquí (tiktok.com, vm.tiktok.com…)" });
+    const ttIn = el("input", { type: "text", class: "tiktok-input", placeholder: "Pega un enlace de TikTok o MyInstants aquí…" });
     const ttBtn = el("button", { class: "btn-soft", type: "button", textContent: "🎵 Extraer audio" });
+    const ttFullVidBtn = onUseFullTikTokVideo
+      ? el("button", { class: "btn-soft", type: "button", textContent: "🎬 Video + audio", title: "Cargar el video completo de TikTok con su audio en la pestaña Video" })
+      : null;
     const ttMusicChk = el("input", { type: "checkbox" });
-    const ttStatus = el("span", { class: "muted" }, "Extrae el sonido completo (voz + música) para recortarlo aquí.");
+    const ttStatus = el("span", { class: "muted" }, "Acepta enlaces de TikTok (voz + música) y MyInstants.");
     const tiktokBar = el("div", { class: "tiktok-bar" },
-      el("div", { class: "tiktok-row" }, ttIn, ttBtn),
+      el("div", { class: "tiktok-row" }, ttIn, ttBtn, ttFullVidBtn),
       el("div", { class: "tiktok-opts" },
-        el("label", { class: "chk", style: "margin:0;font-size:12px" }, ttMusicChk, el("span", null, "Solo pista musical (más rápido)")),
+        el("label", { class: "chk", style: "margin:0;font-size:12px" }, ttMusicChk, el("span", null, "Solo pista musical (TikTok)")),
         ttStatus));
 
     const trimmer = createTrimmer("audio", "Arrastra los tiradores para elegir el tramo exacto de audio.");
@@ -465,31 +504,45 @@
 
     picker.onFile((f) => ingest(f));
 
-    async function doTikTok() {
+    async function doLinkExtract() {
       const raw = ttIn.value.trim();
       if (!raw || state.busy) return;
       ttBtn.disabled = true;
-      ttStatus.textContent = "Descargando audio de TikTok…";
+      if (ttFullVidBtn) ttFullVidBtn.disabled = true;
+      const isMyInstants = /myinstants\.com/i.test(raw);
+      ttStatus.textContent = isMyInstants ? "Descargando sonido de MyInstants…" : "Descargando audio de TikTok…";
       let out = null;
       try {
-        out = await runExclusive(() => App.engine.fetchTikTokAudio(raw, ttMusicChk.checked));
+        out = await runExclusive(() => App.engine.fetchExternalMedia(raw, { mode: "audio", preferMusicOnly: ttMusicChk.checked }));
       } catch (err) {
         ttStatus.textContent = "Error: " + err.message;
         showToast(err.message, true);
         ttBtn.disabled = false;
+        if (ttFullVidBtn) ttFullVidBtn.disabled = false;
         return;
       }
       ttBtn.disabled = false;
+      if (ttFullVidBtn) ttFullVidBtn.disabled = false;
       if (out && out.file) {
         ttIn.value = "";
-        const via = out.trackKind === "video" ? "audio completo" : "pista de sonido";
+        const src = out.provider === "myinstants" ? "MyInstants" : "TikTok";
+        const via = out.provider === "myinstants" ? "MyInstants" : (out.trackKind === "video" ? "audio completo" : "pista de sonido");
         ttStatus.textContent = `Cargado (${via}): «${out.title}»`;
-        await ingest(out.file, `TikTok · ${out.title}`);
-        showToast(`🎵 Audio de TikTok cargado (${via}).`);
+        await ingest(out.file, `${src} · ${out.title}`);
+        showToast(`🎵 Audio de ${src} cargado.`);
       }
     }
-    ttBtn.addEventListener("click", doTikTok);
-    ttIn.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); doTikTok(); } });
+    ttBtn.addEventListener("click", doLinkExtract);
+    if (ttFullVidBtn) {
+      ttFullVidBtn.addEventListener("click", () => {
+        const raw = ttIn.value.trim();
+        if (!raw || state.busy) return;
+        if (/myinstants\.com/i.test(raw)) { doLinkExtract(); return; }
+        ttIn.value = "";
+        onUseFullTikTokVideo(raw);
+      });
+    }
+    ttIn.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); doLinkExtract(); } });
 
     function resetMic() {
       clearInterval(s.recTimer); s.recTimer = 0; s.recorder = null;
@@ -735,7 +788,12 @@
         : `Animación detectada (${fmtTime(d.duration)} · ${d.frames} cuadros). Agrega un audio.`;
     };
     const onChg = () => { updateAnim(); tab.refresh(); };
-    const audio = createAudioPanel(onChg);
+    const audio = createAudioPanel(onChg, {
+      onUseFullTikTokVideo: (rawUrl) => {
+        activateTab(1);
+        videoTab.loadTikTokVideoUrl(rawUrl);
+      },
+    });
     fitSel.addEventListener("change", onChg);
 
     const picker = createDropPicker({
@@ -756,7 +814,7 @@
       id: "sticker",
       steps: [
         { title: "Imagen, sticker o GIF", nodes: [picker.node, el("div", { class: "row" }, thumb, badge)], ready: () => !!d.file },
-        { title: "Audio, enlace de TikTok o micrófono", nodes: audio.nodes, ready: () => audio.ready },
+        { title: "Audio, TikTok, MyInstants o micrófono", nodes: audio.nodes, ready: () => audio.ready },
       ],
       formatApi: fmt, getBase: () => stripExt(d.file), onStop: () => audio.stopAll(),
     });
@@ -777,40 +835,44 @@
     return tab;
   }
 
-  // Tab 2: Video con su sonido
+  // Tab 2: Video con su sonido (local o link de TikTok completo)
   function makeVideoTab() {
-    const picker = createDropPicker({ buttonLabel: "Elegir video…", accept: "video/*,.mp4,.webm,.mov,.mkv", hint: "Arrastra cualquier MP4, WebM, MOV o MKV." });
+    const picker = createDropPicker({ buttonLabel: "Elegir video…", accept: "video/*,.mp4,.webm,.mov,.mkv", hint: "Arrastra MP4/WebM/MOV/MKV o pega un enlace de TikTok abajo." });
     const trimmer = createTrimmer("video", "Ajusta el inicio y fin del clip.");
     const d = { file: null };
+    const tiktokBar = createTikTokVideoBar((f, lbl) => loadVideo(f, lbl));
     const fmt = createFormatSection({
       getParams: () => (d.file && trimmer.loaded ? { visual: { kind: "video", file: d.file, start: trimmer.start, dur: trimmer.len }, audio: { file: d.file, start: trimmer.start, dur: trimmer.len }, fit: "repetir" } : null),
     });
     const tab = buildTab({
       id: "video",
       steps: [
-        { title: "Seleccionar video", nodes: [picker.node], ready: () => !!d.file },
+        { title: "Video local o enlace de TikTok", nodes: [picker.node, tiktokBar.node], ready: () => !!d.file },
         { title: "Recortar fragmento", nodes: [trimmer.node], ready: () => trimmer.loaded, enabled: () => trimmer.loaded },
       ],
       formatApi: fmt, getBase: () => stripExt(d.file), onStop: () => trimmer.stop(),
     });
-    picker.onFile(async (file) => {
-      trimmer.stop(); fmt.reset(); picker.info.textContent = `Leyendo ${file.name}…`;
+    async function loadVideo(file, label = null) {
+      trimmer.stop(); fmt.reset(); picker.info.textContent = `Leyendo ${label || file.name}…`;
       await runExclusive(async () => {
-        try { const m = await App.engine.inspectVideo(file); d.file = file; trimmer.load(file, m); picker.info.textContent = `${file.name} · ${fmtTime(m.duration)} · ${m.width}×${m.height}`; }
+        try { const m = await App.engine.inspectVideo(file); d.file = file; trimmer.load(file, m); picker.info.textContent = `${label || file.name} · ${fmtTime(m.duration)} · ${m.width}×${m.height}`; }
         catch (e) { picker.info.textContent = "Error: " + e.message; d.file = null; trimmer.clear(); }
       });
       tab.refresh();
-    });
+    }
+    picker.onFile((f) => loadVideo(f));
     trimmer.onChange(() => tab.refresh());
+    tab.loadTikTokVideoUrl = (u) => tiktokBar.loadFromUrl(u);
     return tab;
   }
 
   // Tab 3: Video + Otro audio
   function makeMixTab() {
-    const picker = createDropPicker({ buttonLabel: "Elegir video…", accept: "video/*,.mp4,.webm,.mov,.mkv", hint: "Video silenciado para combinar con otro audio." });
+    const picker = createDropPicker({ buttonLabel: "Elegir video…", accept: "video/*,.mp4,.webm,.mov,.mkv", hint: "Video silenciado (o pega un link de TikTok abajo) para combinar con otro audio." });
     const vTrim = createTrimmer("video", "Selecciona el tramo de video.");
     vTrim.setMuted(true);
     const vWrap = el("div", { style: "display:none" }, vTrim.node);
+    const tiktokBar = createTikTokVideoBar((f, lbl) => loadMixVideo(f, lbl), "Opcional: importa el video directamente desde un enlace de TikTok.");
     const fitSel = el("select", null,
       el("option", { value: "independiente", textContent: "Mantener cada uno en su duración" }),
       el("option", { value: "repetir", textContent: "Repetir video hasta el fin del audio" }),
@@ -826,26 +888,30 @@
     const tab = buildTab({
       id: "mix",
       steps: [
-        { title: "Video", nodes: [picker.node, vWrap], ready: () => !!d.file },
-        { title: "Audio, enlace de TikTok o micrófono", nodes: audio.nodes, ready: () => audio.ready },
+        { title: "Video local o de TikTok", nodes: [picker.node, tiktokBar.node, vWrap], ready: () => !!d.file },
+        { title: "Audio, TikTok, MyInstants o micrófono", nodes: audio.nodes, ready: () => audio.ready },
       ],
       formatApi: fmt, getBase: () => stripExt(d.file), onStop: () => { vTrim.stop(); audio.stopAll(); },
     });
-    picker.onFile(async (file) => {
-      vTrim.stop(); fmt.reset(); picker.info.textContent = `Leyendo ${file.name}…`;
+    async function loadMixVideo(file, label = null) {
+      vTrim.stop(); fmt.reset(); picker.info.textContent = `Leyendo ${label || file.name}…`;
       await runExclusive(async () => {
-        try { const m = await App.engine.inspectVideo(file); d.file = file; vTrim.load(file, m); vWrap.style.display = ""; picker.info.textContent = `${file.name} · ${fmtTime(m.duration)}`; }
+        try { const m = await App.engine.inspectVideo(file); d.file = file; vTrim.load(file, m); vWrap.style.display = ""; picker.info.textContent = `${label || file.name} · ${fmtTime(m.duration)}`; }
         catch (e) { picker.info.textContent = "Error: " + e.message; d.file = null; vTrim.clear(); vWrap.style.display = "none"; }
       });
       onChg();
-    });
+    }
+    picker.onFile((f) => loadMixVideo(f));
     vTrim.onChange(onChg);
     return tab;
   }
 
   // Montaje de pestañas
   const host = document.getElementById("editorHost");
-  state.tabs = [makeStickerTab(), makeVideoTab(), makeMixTab()];
+  const stickerTab = makeStickerTab();
+  const videoTab = makeVideoTab();
+  const mixTab = makeMixTab();
+  state.tabs = [stickerTab, videoTab, mixTab];
   state.tabs.forEach((t) => host.append(t.node));
   let activeTabIdx = 0;
 

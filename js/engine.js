@@ -21,8 +21,10 @@
   const FPS_WEIGHTS = { 30: 101, 25: 100.5, 20: 100, 15: 80, 12: 55, 10: 40, 8: 25, 6: 12, 5: 5 };
 
   const ALLOWED_TIKTOK_HOSTS = new Set(["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com", "t.tiktok.com"]);
+  const ALLOWED_MYINSTANTS_HOSTS = new Set(["myinstants.com", "www.myinstants.com"]);
   const ALLOWED_CDN_SUFFIXES = ["tikwm.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "tiktokcdn-in.com", "muscdn.com", "tiktokv.com", "byteoversea.com"];
-  const MAX_TIKTOK_BYTES = 38 * 1024 * 1024;
+  const MAX_TIKTOK_BYTES = 40 * 1024 * 1024;
+  const MYINSTANTS_FALLBACK_API = "https://techbuytoday.com/apps/api_myinstants.php";
 
   function rankCombination(dim, fps) {
     return (FPS_WEIGHTS[fps] || 0) + (40 * dim) / 512 - (dim < 192 ? (192 - dim) / 3 : 0);
@@ -417,20 +419,23 @@
     return { stop, cancel };
   }
 
-  // ------------------------------------------------------------------ extractor de audio desde TikTok (CORS directo)
-  function extractTikTokUrl(rawInput) {
+  // ------------------------------------------------------------------ extractor de TikTok (video+audio o solo audio) y MyInstants
+  function classifyLink(rawInput) {
     const text = String(rawInput || "").trim();
     if (!text) return null;
-    const match = text.match(/https?:\/\/[^\s"'<>]+/i) || text.match(/(?:www\.|m\.|vm\.|vt\.|t\.)?tiktok\.com\/[^\s"'<>]+/i);
+    const match = text.match(/https?:\/\/[^\s"'<>]+/i)
+      || text.match(/(?:www\.|m\.|vm\.|vt\.|t\.)?(?:tiktok|myinstants)\.com\/[^\s"'<>]+/i);
     if (!match) return null;
     let candidate = match[0].replace(/[),.;!?]+$/, "");
     if (!/^https?:\/\//i.test(candidate)) candidate = "https://" + candidate;
     try {
       const u = new URL(candidate);
       if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-      if (!ALLOWED_TIKTOK_HOSTS.has(u.hostname.toLowerCase())) return null;
       u.protocol = "https:";
-      return u.toString();
+      const h = u.hostname.toLowerCase();
+      if (ALLOWED_TIKTOK_HOSTS.has(h)) return { provider: "tiktok", url: u.toString() };
+      if (ALLOWED_MYINSTANTS_HOSTS.has(h)) return { provider: "myinstants", url: u.toString() };
+      return null;
     } catch (_e) { return null; }
   }
 
@@ -449,14 +454,44 @@
     return t.startsWith("/") ? "https://www.tikwm.com" + t : t;
   }
 
-  function sanitizeSlug(txt) {
-    return String(txt || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 42) || "tiktok-audio";
+  function sanitizeSlug(txt, fallback = "media") {
+    return String(txt || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 42) || fallback;
   }
 
-  async function fetchTikTokAudio(rawInput, preferMusicOnly = false) {
-    const cleanUrl = extractTikTokUrl(rawInput);
-    if (!cleanUrl) throw new Error("Pega un enlace válido de TikTok (tiktok.com, vm.tiktok.com o vt.tiktok.com).");
+  async function fetchMyInstantsAudio(cleanUrl) {
+    const isSameHost = typeof location !== "undefined" && /techbuytoday\.com$/i.test(location.hostname || "");
+    const endpoints = isSameHost
+      ? ["./api_myinstants.php?url=" + encodeURIComponent(cleanUrl)]
+      : [MYINSTANTS_FALLBACK_API + "?url=" + encodeURIComponent(cleanUrl)];
 
+    let lastErr = null;
+    for (const ep of endpoints) {
+      try {
+        const resp = await fetch(ep, { credentials: "omit" });
+        if (!resp.ok) {
+          let errMsg = `No se pudo descargar de MyInstants (HTTP ${resp.status}).`;
+          try { const j = await resp.json(); if (j && j.error) errMsg = j.error; } catch (_e) {}
+          throw new Error(errMsg);
+        }
+        const buf = await resp.arrayBuffer();
+        if (!buf.byteLength) throw new Error("El sonido descargado está vacío.");
+        const ct = (resp.headers.get("content-type") || "audio/mpeg").split(";")[0].trim().toLowerCase();
+        const rawTitle = resp.headers.get("x-media-title") || "";
+        const title = rawTitle ? decodeURIComponent(rawTitle) : "Sonido MyInstants";
+        const filename = resp.headers.get("x-media-filename") || `${sanitizeSlug(title, "myinstants")}.mp3`;
+        return {
+          provider: "myinstants",
+          mediaKind: "audio",
+          file: new File([buf], filename, { type: ct.startsWith("audio/") ? ct : "audio/mpeg" }),
+          title,
+          trackKind: "music",
+        };
+      } catch (err) { lastErr = err; }
+    }
+    throw lastErr || new Error("No se pudo cargar el enlace de MyInstants.");
+  }
+
+  async function fetchTikTokMedia(cleanUrl, { mode = "audio", preferMusicOnly = false } = {}) {
     let data = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const resp = await fetch("https://www.tikwm.com/api/?url=" + encodeURIComponent(cleanUrl), { credentials: "omit" });
@@ -470,27 +505,36 @@
 
     const musicInfo = data.music_info || {};
     const musicUrl = normalizeMediaUrl(data.music || musicInfo.play || "");
-    const videoUrl = normalizeMediaUrl(data.play || data.wmplay || "");
+    const videoUrl = normalizeMediaUrl(data.play || "");
+    const wmVideoUrl = normalizeMediaUrl(data.wmplay || "");
     const isOriginal = musicInfo.original === true;
 
     const candidates = [];
-    if (preferMusicOnly || isOriginal || !videoUrl) {
-      if (musicUrl) candidates.push({ url: musicUrl, kind: "music" });
+    if (mode === "video") {
       if (videoUrl) candidates.push({ url: videoUrl, kind: "video" });
+      if (wmVideoUrl && wmVideoUrl !== videoUrl) candidates.push({ url: wmVideoUrl, kind: "video" });
+      if (!candidates.length) {
+        throw new Error("Este enlace de TikTok parece ser un carrusel de fotos sin video MP4. Úsalo en la pestaña «Sticker / Imagen / GIF + Audio» para extraer su sonido.");
+      }
     } else {
-      if (videoUrl) candidates.push({ url: videoUrl, kind: "video" });
-      if (musicUrl) candidates.push({ url: musicUrl, kind: "music" });
+      if (preferMusicOnly || isOriginal || !videoUrl) {
+        if (musicUrl) candidates.push({ url: musicUrl, kind: "music" });
+        if (videoUrl) candidates.push({ url: videoUrl, kind: "video" });
+      } else {
+        if (videoUrl) candidates.push({ url: videoUrl, kind: "video" });
+        if (musicUrl) candidates.push({ url: musicUrl, kind: "music" });
+      }
+      if (!candidates.length) throw new Error("Este enlace de TikTok no contiene audio descargable.");
     }
-    if (!candidates.length) throw new Error("Este enlace de TikTok no contiene audio descargable.");
 
     let blob = null, kind = "", lastErr = null;
     for (const c of candidates) {
       try {
         if (!isAllowedCdn(c.url)) throw new Error("Origen de medios no permitido.");
         const r = await fetch(c.url, { credentials: "omit" });
-        if (!r.ok) throw new Error(`Error descargando audio (HTTP ${r.status}).`);
+        if (!r.ok) throw new Error(`Error descargando medio (HTTP ${r.status}).`);
         const buf = await r.arrayBuffer();
-        if (!buf.byteLength || buf.byteLength > MAX_TIKTOK_BYTES) throw new Error("Tamaño fuera de rango.");
+        if (!buf.byteLength || buf.byteLength > MAX_TIKTOK_BYTES) throw new Error("Tamaño fuera de rango (máx. 40 MB).");
         const ct = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
         const mime = (ct.startsWith("audio/") || ct.startsWith("video/")) ? ct : (c.kind === "video" ? "video/mp4" : "audio/mpeg");
         blob = new Blob([buf], { type: mime });
@@ -498,11 +542,35 @@
         break;
       } catch (e) { lastErr = e; }
     }
-    if (!blob) throw lastErr || new Error("No se pudo descargar el audio de TikTok.");
+    if (!blob) throw lastErr || new Error("No se pudo descargar el contenido de TikTok.");
 
-    const title = String(musicInfo.title || data.title || "tiktok-audio").slice(0, 90);
+    const title = String((mode === "video" ? (data.title || musicInfo.title) : (musicInfo.title || data.title)) || "tiktok").slice(0, 90);
     const ext = blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "mp3";
-    return { file: new File([blob], `${sanitizeSlug(title)}.${ext}`, { type: blob.type }), title, trackKind: kind };
+    return {
+      provider: "tiktok",
+      mediaKind: mode === "video" ? "video" : "audio",
+      file: new File([blob], `${sanitizeSlug(title, mode === "video" ? "tiktok-video" : "tiktok-audio")}.${ext}`, { type: blob.type }),
+      title,
+      trackKind: kind,
+    };
+  }
+
+  async function fetchExternalMedia(rawInput, { mode = "audio", preferMusicOnly = false } = {}) {
+    const info = classifyLink(rawInput);
+    if (!info) {
+      throw new Error(
+        mode === "video"
+          ? "Pega un enlace válido de TikTok (tiktok.com, vm.tiktok.com o vt.tiktok.com)."
+          : "Pega un enlace válido de TikTok o MyInstants (tiktok.com, vm.tiktok.com o myinstants.com)."
+      );
+    }
+    if (info.provider === "myinstants") {
+      if (mode === "video") {
+        throw new Error("Los enlaces de MyInstants son solo de audio. Pégalo en la sección de Audio.");
+      }
+      return await fetchMyInstantsAudio(info.url);
+    }
+    return await fetchTikTokMedia(info.url, { mode, preferMusicOnly });
   }
 
   // ------------------------------------------------------------------ análisis y construcción del sticker
@@ -698,7 +766,8 @@
     inspectImage,
     inspectAudio,
     startMicRecording,
-    fetchTikTokAudio,
+    fetchExternalMedia,
+    fetchTikTokAudio: (u, m) => fetchExternalMedia(u, { mode: "audio", preferMusicOnly: m }),
     analyzeMedia,
     buildAudioSticker,
     releaseAnalysis,

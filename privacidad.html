@@ -47,7 +47,7 @@
       <h2>3. Uso de permisos de la extensión</h2>
       <ul>
         <li><strong><code>https://web.whatsapp.com/*</code></strong>: necesario únicamente para mostrar el panel lateral de SonidoSticker Studio dentro de WhatsApp Web, permitir arrastrar stickers locales y enviar el sticker con audio creado por el usuario mediante la propia interfaz de WhatsApp Web.</li>
-        <li><strong>Dominios de extracción de audio de TikTok (<code>tikwm.com</code> y CDN de medios de TikTok)</strong>: se utilizan <strong>exclusivamente</strong> cuando el usuario pega de forma manual un enlace público de TikTok y pulsa «Extraer audio». En ese instante la extensión solicita la pista de audio pública al enlace indicado para cargarla en el recortador local; no se envían datos personales ni de WhatsApp.</li>
+        <li><strong>Dominios de medios públicos (<code>tikwm.com</code>, CDN de TikTok y <code>myinstants.com</code>)</strong>: se utilizan <strong>exclusivamente</strong> cuando el usuario pega de forma manual un enlace público de TikTok o MyInstants y pulsa el botón de descarga. En ese instante se solicita únicamente el video o sonido público del enlace indicado para cargarlo en el recortador local; no se envían datos personales ni de WhatsApp.</li>
       </ul>
 
       <h2>4. Almacenamiento local</h2>
@@ -74,7 +74,7 @@
       <hr style="border:none;border-top:1px solid var(--line);margin:24px 0">
       <h2>Privacy Policy Summary (English)</h2>
       <p>
-        <strong>SonidoSticker Studio</strong> processes all images, stickers, GIFs, videos, microphone recordings, WebP frames, and Ogg/Opus audio locally inside the user's browser. We do not collect, store, track, sell, or transmit personal data, chat messages, contacts, or WhatsApp sessions. Host permissions for <code>https://web.whatsapp.com/*</code> are used solely to render the studio panel and send user-created audio stickers through WhatsApp Web; TikTok/CDN host permissions are used exclusively when the user manually pastes a public TikTok link and clicks "Extract audio". Only basic UI preferences are stored locally via <code>localStorage</code>.
+        <strong>SonidoSticker Studio</strong> processes all images, stickers, GIFs, videos, microphone recordings, WebP frames, and Ogg/Opus audio locally inside the user's browser. We do not collect, store, track, sell, or transmit personal data, chat messages, contacts, or WhatsApp sessions. Host permissions for <code>https://web.whatsapp.com/*</code> are used solely to render the studio panel and send user-created audio stickers through WhatsApp Web; TikTok/CDN and <code>myinstants.com</code> host permissions are used exclusively when the user manually pastes a public TikTok or MyInstants link and clicks import. Only basic UI preferences are stored locally via <code>localStorage</code>.
       </p>
     </article>
   </main>
