@@ -1223,8 +1223,90 @@
       };
     }
 
-    // ------------------------------------------------------------ panel de audio + micrófono
-    function createAudioPanel(onChanged) {
+    // ------------------------------------------------------------ descarga de medios externos vía service worker (TikTok video/audio + MyInstants)
+    function requestExternalMediaFromBridge(url, { mode = "audio", preferMusicOnly = false } = {}) {
+      return new Promise((resolve, reject) => {
+        const reqId = "ext_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+        const timeout = setTimeout(() => {
+          window.removeEventListener("message", onReply);
+          reject(new Error("Tiempo de espera agotado esperando respuesta de la extensión. Recarga WhatsApp Web si acabas de actualizar."));
+        }, 35000);
+        function onReply(ev) {
+          if (ev.source !== window || !ev.data || ev.data[CHANNEL] !== "externalMediaResult" || ev.data.reqId !== reqId) return;
+          clearTimeout(timeout);
+          window.removeEventListener("message", onReply);
+          if (!ev.data.ok || !ev.data.buffer) {
+            reject(new Error(ev.data.error || "No se pudo descargar el contenido del enlace."));
+            return;
+          }
+          const fallbackName = mode === "video" ? "tiktok-video.mp4" : "audio.mp3";
+          const fallbackMime = mode === "video" ? "video/mp4" : "audio/mpeg";
+          const file = new File([ev.data.buffer], ev.data.filename || fallbackName, {
+            type: ev.data.mimeType || fallbackMime,
+          });
+          resolve({
+            file,
+            provider: ev.data.provider || "tiktok",
+            mediaKind: ev.data.mediaKind || mode,
+            title: ev.data.title || "",
+            author: ev.data.author || "",
+            trackKind: ev.data.trackKind || mode,
+          });
+        }
+        window.addEventListener("message", onReply);
+        window.postMessage({ [CHANNEL]: "extractExternalMedia", reqId, url, mode, preferMusicOnly }, window.location.origin);
+      });
+    }
+
+    function createTikTokVideoBar(onVideoLoaded, helperText = "Carga el video completo de TikTok con su audio original para recortarlo aquí.") {
+      const ttIn = el("input", {
+        type: "text",
+        class: "tiktok-input",
+        placeholder: "Pega un link de TikTok aquí (tiktok.com, vm.tiktok.com…)",
+      });
+      const ttBtn = el("button", { class: "btn-soft", type: "button", textContent: "🎬 Cargar video + audio" });
+      const ttStatus = el("span", { class: "muted" }, helperText);
+      const bar = el("div", { class: "tiktok-bar" },
+        el("div", { class: "tiktok-row" }, ttIn, ttBtn),
+        el("div", { class: "tiktok-opts" }, ttStatus));
+
+      async function loadFromUrl(rawUrl) {
+        const clean = String(rawUrl || "").trim();
+        if (!clean || state.busy) return;
+        ttBtn.disabled = true;
+        ttStatus.textContent = "Descargando video y audio de TikTok…";
+        let res = null;
+        try {
+          res = await runExclusive(() => requestExternalMediaFromBridge(clean, { mode: "video" }));
+        } catch (err) {
+          ttStatus.textContent = "Error: " + err.message;
+          showToast(err.message, { isError: true, ms: 4200 });
+          ttBtn.disabled = false;
+          return;
+        }
+        ttBtn.disabled = false;
+        if (res && res.file) {
+          ttIn.value = "";
+          const lbl = res.title ? `«${res.title}»` : res.file.name;
+          ttStatus.textContent = `Video cargado: ${lbl}`;
+          await onVideoLoaded(res.file, `TikTok · ${res.title || res.file.name}`);
+          showToast("🎬 Video y audio de TikTok cargados. Recorta el tramo que quieras.");
+        }
+      }
+
+      ttBtn.addEventListener("click", () => loadFromUrl(ttIn.value));
+      ttIn.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          loadFromUrl(ttIn.value);
+        }
+      });
+
+      return { node: bar, loadFromUrl };
+    }
+
+    // ------------------------------------------------------------ panel de audio + micrófono + TikTok / MyInstants
+    function createAudioPanel(onChanged, { onUseFullTikTokVideo = null } = {}) {
       const micBtn = el("button", { class: "btn-soft", type: "button", textContent: "🎙️ Grabar voz" });
       const stopRecBtn = el("button", { class: "btn-danger", type: "button", style: "display:none" });
       const cancelRecBtn = el("button", { class: "btn-soft", type: "button", textContent: "Cancelar", style: "display:none" });
@@ -1243,76 +1325,73 @@
       const trimWrap = el("div", { style: "display:none" }, trimmer.node);
       const local = { file: null, recorder: null, recTimer: 0, recStart: 0 };
 
-      // Extractor de audio desde enlaces de TikTok (vía service worker de la extensión)
+      // Extractor desde enlaces de TikTok o MyInstants (vía service worker de la extensión)
       const ttInput = el("input", {
         type: "text",
         class: "tiktok-input",
-        placeholder: "Pega un link de TikTok aquí (tiktok.com, vm.tiktok.com…)",
+        placeholder: "Pega un link de TikTok o MyInstants aquí…",
       });
       const ttBtn = el("button", { class: "btn-soft", type: "button", textContent: "🎵 Extraer audio" });
+      const ttFullVidBtn = onUseFullTikTokVideo
+        ? el("button", { class: "btn-soft", type: "button", textContent: "🎬 Video + audio", title: "Cargar el video completo de TikTok con su audio en la pestaña Video" })
+        : null;
       const ttMusicOnlyChk = el("input", { type: "checkbox" });
-      const ttStatus = el("span", { class: "muted" }, "Extrae el sonido del video (voz + música) para recortarlo aquí.");
+      const ttStatus = el("span", { class: "muted" }, "Acepta enlaces de TikTok (voz + música) y MyInstants.");
       const tiktokBar = el("div", { class: "tiktok-bar" },
-        el("div", { class: "tiktok-row" }, ttInput, ttBtn),
+        el("div", { class: "tiktok-row" }, ttInput, ttBtn, ttFullVidBtn),
         el("div", { class: "tiktok-opts" },
-          el("label", { class: "chk", style: "margin:0;font-size:11.5px" }, ttMusicOnlyChk, el("span", null, "Solo pista musical (más rápido)")),
+          el("label", { class: "chk", style: "margin:0;font-size:11.5px" }, ttMusicOnlyChk, el("span", null, "Solo pista musical (TikTok)")),
           ttStatus));
 
-      function requestTikTokAudioFromBridge(url, preferMusicOnly) {
-        return new Promise((resolve, reject) => {
-          const reqId = "tt_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-          const timeout = setTimeout(() => {
-            window.removeEventListener("message", onReply);
-            reject(new Error("Tiempo de espera agotado esperando respuesta de la extensión. Recarga WhatsApp Web si acabas de actualizar."));
-          }, 30000);
-          function onReply(ev) {
-            if (ev.source !== window || !ev.data || ev.data[CHANNEL] !== "tikTokAudioResult" || ev.data.reqId !== reqId) return;
-            clearTimeout(timeout);
-            window.removeEventListener("message", onReply);
-            if (!ev.data.ok || !ev.data.buffer) {
-              reject(new Error(ev.data.error || "No se pudo extraer el audio de TikTok."));
-              return;
-            }
-            const file = new File([ev.data.buffer], ev.data.filename || "tiktok-audio.mp3", {
-              type: ev.data.mimeType || "audio/mpeg",
-            });
-            resolve({ file, title: ev.data.title, author: ev.data.author, trackKind: ev.data.trackKind });
-          }
-          window.addEventListener("message", onReply);
-          window.postMessage({ [CHANNEL]: "extractTikTokAudio", reqId, url, preferMusicOnly }, window.location.origin);
-        });
-      }
-
-      async function handleTikTokExtract() {
+      async function handleLinkExtract() {
         const raw = ttInput.value.trim();
         if (!raw || state.busy) return;
         ttBtn.disabled = true;
-        ttStatus.textContent = "Descargando audio de TikTok…";
+        if (ttFullVidBtn) ttFullVidBtn.disabled = true;
+        const isMyInstants = /myinstants\.com/i.test(raw);
+        ttStatus.textContent = isMyInstants ? "Descargando sonido de MyInstants…" : "Descargando audio de TikTok…";
         let extracted = null;
         try {
-          extracted = await runExclusive(() => requestTikTokAudioFromBridge(raw, ttMusicOnlyChk.checked));
+          extracted = await runExclusive(() => requestExternalMediaFromBridge(raw, { mode: "audio", preferMusicOnly: ttMusicOnlyChk.checked }));
         } catch (err) {
           ttStatus.textContent = "Error: " + err.message;
           showToast(err.message, { isError: true, ms: 4200 });
           ttBtn.disabled = false;
+          if (ttFullVidBtn) ttFullVidBtn.disabled = false;
           return;
         }
         ttBtn.disabled = false;
+        if (ttFullVidBtn) ttFullVidBtn.disabled = false;
         if (extracted && extracted.file) {
+          const sourceName = extracted.provider === "myinstants" ? "MyInstants" : "TikTok";
           const label = extracted.title ? `«${extracted.title}»` : extracted.file.name;
-          const via = extracted.trackKind === "video" ? "audio completo del video" : "pista de sonido";
+          const via = extracted.provider === "myinstants"
+            ? "MyInstants"
+            : (extracted.trackKind === "video" ? "audio completo del video" : "pista de sonido");
           ttStatus.textContent = `Cargado (${via}): ${label}`;
           ttInput.value = "";
-          await ingestAudioFile(extracted.file, `TikTok · ${extracted.title || extracted.file.name}`);
-          showToast(`🎵 Audio de TikTok listo para recortar (${via}).`);
+          await ingestAudioFile(extracted.file, `${sourceName} · ${extracted.title || extracted.file.name}`);
+          showToast(`🎵 Audio de ${sourceName} listo para recortar.`);
         }
       }
 
-      ttBtn.addEventListener("click", handleTikTokExtract);
+      ttBtn.addEventListener("click", handleLinkExtract);
+      if (ttFullVidBtn) {
+        ttFullVidBtn.addEventListener("click", () => {
+          const raw = ttInput.value.trim();
+          if (!raw || state.busy) return;
+          if (/myinstants\.com/i.test(raw)) {
+            handleLinkExtract();
+            return;
+          }
+          ttInput.value = "";
+          onUseFullTikTokVideo(raw);
+        });
+      }
       ttInput.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter") {
           ev.preventDefault();
-          handleTikTokExtract();
+          handleLinkExtract();
         }
       });
 
@@ -1982,7 +2061,12 @@
         tab.refresh();
       };
 
-      const audioPanel = createAudioPanel(onChanged);
+      const audioPanel = createAudioPanel(onChanged, {
+        onUseFullTikTokVideo: (rawUrl) => {
+          activateTab(1);
+          videoTab.loadTikTokVideoUrl(rawUrl);
+        },
+      });
       fitSelect.addEventListener("change", () => {
         prefs.write(FIT_STORE_KEY, fitSelect.value);
         onChanged();
@@ -2021,10 +2105,10 @@
       const tab = buildWorkflowTab({
         id: "sticker",
         title: "🧩 Sticker / Imagen + Audio",
-        intro: "Arrastra un sticker desde cualquier chat o bandeja de WhatsApp (fijo o animado), ponle sonido y arrástralo de vuelta.",
+        intro: "Arrastra un sticker desde WhatsApp (fijo o animado), ponle sonido (archivo, TikTok, MyInstants o voz) y arrástralo de vuelta.",
         steps: [
           { title: "Sticker de WhatsApp o imagen", nodes: [picker.node, el("div", { class: "row" }, thumb, animBadge)], ready: () => !!data.file },
-          { title: "Audio o grabación de voz", nodes: audioPanel.nodes, ready: () => audioPanel.ready },
+          { title: "Audio, TikTok, MyInstants o voz", nodes: audioPanel.nodes, ready: () => audioPanel.ready },
         ],
         formatApi,
         getFilenameBase: () => stripExt(data.file),
@@ -2071,15 +2155,20 @@
       return tab;
     }
 
-    // ------------------------------------------------------------ Pestaña 2: Video con su sonido
+    // ------------------------------------------------------------ Pestaña 2: Video con su sonido (local o link de TikTok completo)
     function createVideoTab() {
       const picker = createDropPicker({
         buttonLabel: "Elegir video…",
         accept: "video/*,.mp4,.webm,.mov,.mkv",
-        hint: "Arrastra o elige cualquier video con sonido (MP4, WebM, MOV, MKV).",
+        hint: "Arrastra o elige un video (MP4, WebM, MOV, MKV) o pega un link de TikTok abajo.",
       });
       const trimmer = createTrimmer("video", "Mueve los tiradores para definir el fragmento.");
       const data = { file: null };
+
+      const tiktokVideoBar = createTikTokVideoBar(
+        (file, customLabel) => loadVideoFile(file, customLabel),
+        "Pega un enlace de TikTok para descargar el video completo junto con su audio."
+      );
 
       const formatApi = createFormatSection({
         isGridApplicable: () => true,
@@ -2094,10 +2183,10 @@
 
       const tab = buildWorkflowTab({
         id: "video",
-        title: "🎬 Video con sonido",
-        intro: "Recorta un video manteniendo sincronizados su imagen y su audio original.",
+        title: "🎬 Video / TikTok",
+        intro: "Recorta un video local o un enlace de TikTok manteniendo sincronizados su video y su audio original.",
         steps: [
-          { title: "Seleccionar video", nodes: [picker.node], ready: () => !!data.file },
+          { title: "Video local o enlace de TikTok", nodes: [picker.node, tiktokVideoBar.node], ready: () => !!data.file },
           { title: "Recortar fragmento", nodes: [trimmer.node], ready: () => trimmer.loaded, enabled: () => trimmer.loaded },
         ],
         formatApi,
@@ -2105,17 +2194,17 @@
         onStop: () => trimmer.stop(),
       });
 
-      async function loadVideoFile(file) {
+      async function loadVideoFile(file, customLabel = null) {
         trimmer.stop();
         formatApi.reset();
         tab.builder.clear();
-        picker.info.textContent = `Leyendo ${file.name}…`;
+        picker.info.textContent = `Leyendo ${customLabel || file.name}…`;
         await runExclusive(async () => {
           try {
             const meta = await App.engine.inspectVideo(file);
             data.file = file;
             trimmer.load(file, meta);
-            picker.info.textContent = `${file.name} · ${formatTime(meta.duration)} · ${meta.width}×${meta.height}`;
+            picker.info.textContent = `${customLabel || file.name} · ${formatTime(meta.duration)} · ${meta.width}×${meta.height}`;
           } catch (err) {
             picker.info.textContent = "Error: " + err.message;
             data.file = null;
@@ -2125,9 +2214,10 @@
         tab.refresh();
       }
 
-      picker.onFile(loadVideoFile);
+      picker.onFile((f) => loadVideoFile(f));
       trimmer.onChange(() => tab.refresh());
       tab.loadVideoFile = loadVideoFile;
+      tab.loadTikTokVideoUrl = (url) => tiktokVideoBar.loadFromUrl(url);
       return tab;
     }
 
@@ -2136,11 +2226,16 @@
       const picker = createDropPicker({
         buttonLabel: "Elegir video…",
         accept: "video/*,.mp4,.webm,.mov,.mkv",
-        hint: "Video sin sonido (se combinará con el audio de abajo).",
+        hint: "Video sin sonido (o pega un link de TikTok abajo) para combinar con otro audio.",
       });
       const vTrim = createTrimmer("video", "Selecciona el tramo de video (su sonido original se ignora).");
       vTrim.setMuted(true);
       const vWrap = el("div", { style: "display:none" }, vTrim.node);
+
+      const tiktokVideoBar = createTikTokVideoBar(
+        (file, customLabel) => loadMixVideoFile(file, customLabel),
+        "Opcional: importa el video directamente desde un enlace de TikTok."
+      );
 
       const data = { file: null };
       const FIT_STORE_KEY = "sonidosticker_mix_fit_v1";
@@ -2213,28 +2308,28 @@
       const tab = buildWorkflowTab({
         id: "mezcla",
         title: "🎞️ Video + Otro audio",
-        intro: "Combina un video silenciado con cualquier audio externo o grabación de voz.",
+        intro: "Combina un video local o de TikTok con cualquier audio externo, enlace de MyInstants o grabación de voz.",
         steps: [
-          { title: "Video", nodes: [picker.node, vWrap], ready: () => !!data.file },
-          { title: "Audio o grabación de voz", nodes: audioPanel.nodes, ready: () => audioPanel.ready },
+          { title: "Video local o de TikTok", nodes: [picker.node, tiktokVideoBar.node, vWrap], ready: () => !!data.file },
+          { title: "Audio, TikTok, MyInstants o voz", nodes: audioPanel.nodes, ready: () => audioPanel.ready },
         ],
         formatApi,
         getFilenameBase: () => stripExt(data.file),
         onStop: () => { vTrim.stop(); audioPanel.stopAll(); },
       });
 
-      picker.onFile(async (file) => {
+      async function loadMixVideoFile(file, customLabel = null) {
         vTrim.stop();
         formatApi.reset();
         tab.builder.clear();
-        picker.info.textContent = `Leyendo ${file.name}…`;
+        picker.info.textContent = `Leyendo ${customLabel || file.name}…`;
         await runExclusive(async () => {
           try {
             const meta = await App.engine.inspectVideo(file);
             data.file = file;
             vTrim.load(file, meta);
             vWrap.style.display = "";
-            picker.info.textContent = `${file.name} · ${formatTime(meta.duration)} · ${meta.width}×${meta.height}`;
+            picker.info.textContent = `${customLabel || file.name} · ${formatTime(meta.duration)} · ${meta.width}×${meta.height}`;
           } catch (err) {
             picker.info.textContent = "Error: " + err.message;
             data.file = null;
@@ -2243,7 +2338,9 @@
           }
         });
         onChanged();
-      });
+      }
+
+      picker.onFile((f) => loadMixVideoFile(f));
 
       vTrim.onChange(onChanged);
       updateSummary();

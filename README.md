@@ -14,11 +14,13 @@ Arrastra stickers directamente desde WhatsApp Web para agregarles sonido, extrae
 - **Arrastrar y soltar bidireccional con WhatsApp Web**:
   - **WhatsApp → Studio**: arrastra cualquier sticker (fijo o animado) desde un chat o desde la bandeja de stickers hacia el panel para cargarlo al instante.
   - **Studio → WhatsApp**: arrastra tu sticker ya creado desde la vista previa o desde la bandeja de sesión directamente sobre el chat abierto o sobre cualquier conversación de la lista lateral para enviarlo **como sticker real con sonido** (no como imagen adjunta).
-- **Extractor de audio desde enlaces de TikTok**: pega cualquier enlace público de TikTok (`tiktok.com`, `vm.tiktok.com`, `vt.tiktok.com` o el texto completo al compartir) para extraer su audio (voz + música, o solo pista musical) y recortar el fragmento exacto en la forma de onda.
+- **Importación desde TikTok (video + audio) y MyInstants**:
+  - En **`🎬 Video / TikTok`** pega cualquier enlace público de TikTok (`tiktok.com`, `vm.tiktok.com`, `vt.tiktok.com`) para cargar el **video completo junto con su audio** y recortar el fragmento exacto.
+  - En los paneles de audio pega enlaces de **TikTok** o **MyInstants** (`myinstants.com`) para extraer cualquier efecto o sonido en 1 clic.
 - **Tres modos de creación**:
-  1. **🧩 Sticker / Imagen + Audio**: stickers de WhatsApp (fijos o animados automáticamente), fotos, memes o GIFs + archivo de audio, link de TikTok o **grabación de voz con micrófono**.
-  2. **🎬 Video con sonido**: recorta cualquier video (`MP4`, `WebM`, `MOV`, `MKV`) manteniendo imagen y audio sincronizados.
-  3. **🎞️ Video + Otro audio**: combina un video silenciado con un audio distinto, un sonido de TikTok o tu voz.
+  1. **🧩 Sticker / Imagen + Audio**: stickers de WhatsApp (fijos o animados automáticamente), fotos, memes o GIFs + archivo de audio, link de **TikTok** o **MyInstants**, o **grabación de voz con micrófono**.
+  2. **🎬 Video / TikTok**: recorta cualquier video local (`MP4`, `WebM`, `MOV`, `MKV`) o **video de TikTok** manteniendo video y audio sincronizados.
+  3. **🎞️ Video + Otro audio**: combina un video local o de TikTok con otro audio, un botón de **MyInstants** o tu voz.
 - **Encuadre y personalización**:
   - Encuadre **Ajustar** (bordes transparentes), **Rellenar** (cuadrado completo) o **Círculo** (sticker redondo).
   - Selector de **emoji**, **nombre del paquete**, **autor**, **normalización de volumen** y matriz inteligente de resolución × FPS optimizada para respetar el límite de **1 MB** de WhatsApp.

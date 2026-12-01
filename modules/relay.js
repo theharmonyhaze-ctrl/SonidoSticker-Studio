@@ -32,26 +32,28 @@
       return;
     }
 
-    if (payload[CHANNEL] === "extractTikTokAudio" && payload.reqId) {
+    if ((payload[CHANNEL] === "extractExternalMedia" || payload[CHANNEL] === "extractTikTokAudio") && payload.reqId) {
       const reqId = payload.reqId;
+      const replyType = payload[CHANNEL] === "extractExternalMedia" ? "externalMediaResult" : "tikTokAudioResult";
       chrome.runtime.sendMessage(
         {
-          sonidoStickerAction: "extractTikTokAudio",
+          sonidoStickerAction: "extractExternalMedia",
           url: payload.url,
+          mode: payload.mode === "video" ? "video" : "audio",
           preferMusicOnly: !!payload.preferMusicOnly,
         },
         (response) => {
           const runtimeErr = chrome.runtime.lastError;
           if (runtimeErr) {
             window.postMessage(
-              { [CHANNEL]: "tikTokAudioResult", reqId, ok: false, error: runtimeErr.message || "No se pudo comunicar con la extensión." },
+              { [CHANNEL]: replyType, reqId, ok: false, error: runtimeErr.message || "No se pudo comunicar con la extensión." },
               window.location.origin
             );
             return;
           }
           if (!response || !response.ok || !response.base64) {
             window.postMessage(
-              { [CHANNEL]: "tikTokAudioResult", reqId, ok: false, error: (response && response.error) || "No se pudo extraer el audio de TikTok." },
+              { [CHANNEL]: replyType, reqId, ok: false, error: (response && response.error) || "No se pudo descargar el medio." },
               window.location.origin
             );
             return;
@@ -61,9 +63,11 @@
             const buffer = bytes.buffer;
             window.postMessage(
               {
-                [CHANNEL]: "tikTokAudioResult",
+                [CHANNEL]: replyType,
                 reqId,
                 ok: true,
+                provider: response.provider || "tiktok",
+                mediaKind: response.mediaKind || "audio",
                 buffer,
                 mimeType: response.mimeType,
                 filename: response.filename,
@@ -76,7 +80,7 @@
             );
           } catch (err) {
             window.postMessage(
-              { [CHANNEL]: "tikTokAudioResult", reqId, ok: false, error: "Error procesando los datos del audio: " + err.message },
+              { [CHANNEL]: replyType, reqId, ok: false, error: "Error procesando los datos descargados: " + err.message },
               window.location.origin
             );
           }

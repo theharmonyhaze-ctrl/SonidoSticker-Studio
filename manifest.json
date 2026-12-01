@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SonidoSticker Studio",
-  "version": "1.1.0",
-  "description": "Crea y envía stickers de WhatsApp con audio desde stickers de WhatsApp, videos, imágenes, GIFs, micrófono o enlaces de TikTok.",
+  "version": "1.2.0",
+  "description": "Crea y envía stickers de WhatsApp con audio desde stickers de WhatsApp, videos, imágenes, GIFs, micrófono o enlaces de TikTok y MyInstants.",
   "icons": {
     "16": "assets/icon-16.png",
     "32": "assets/icon-32.png",
@@ -19,7 +19,9 @@
     "https://*.tiktokcdn-in.com/*",
     "https://*.muscdn.com/*",
     "https://*.tiktokv.com/*",
-    "https://*.byteoversea.com/*"
+    "https://*.byteoversea.com/*",
+    "https://www.myinstants.com/*",
+    "https://myinstants.com/*"
   ],
   "background": {
     "service_worker": "service_worker.js"
