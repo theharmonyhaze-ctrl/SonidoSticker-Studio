@@ -86,6 +86,38 @@
           }
         }
       );
+      return;
+    }
+
+    if (payload[CHANNEL] === "proRequest" && payload.reqId) {
+      const reqId = payload.reqId;
+      chrome.runtime.sendMessage(
+        {
+          sonidoStickerAction: "proRequest",
+          op: payload.op,
+          licenseKey: payload.licenseKey || "",
+        },
+        (response) => {
+          const runtimeErr = chrome.runtime.lastError;
+          if (runtimeErr) {
+            window.postMessage(
+              { [CHANNEL]: "proResult", reqId, ok: false, error: runtimeErr.message || "Error comunicando con la extensión." },
+              window.location.origin
+            );
+            return;
+          }
+          window.postMessage(
+            {
+              [CHANNEL]: "proResult",
+              reqId,
+              ok: !!(response && response.ok),
+              state: response && response.state ? response.state : null,
+              error: (response && response.error) || "",
+            },
+            window.location.origin
+          );
+        }
+      );
     }
   });
 })();

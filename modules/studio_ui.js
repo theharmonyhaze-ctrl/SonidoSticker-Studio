@@ -439,6 +439,80 @@
   .diag-item { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; }
   .diag-ok { color: var(--ok); font-weight: 700; }
   .diag-bad { color: var(--danger); font-weight: 700; }
+
+  /* Plan Freemium (20 gratis) + Modal SonidoSticker PRO */
+  .pro-btn {
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 750; cursor: pointer;
+    border: 1px solid rgba(124, 58, 237, 0.45);
+    background: linear-gradient(135deg, rgba(255, 71, 126, 0.14), rgba(124, 58, 237, 0.18));
+    color: var(--ink); white-space: nowrap; transition: transform 0.12s ease, filter 0.14s ease;
+  }
+  .pro-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .pro-btn.is-pro { background: linear-gradient(135deg, #10b981, #06b6d4); color: #ffffff; border-color: transparent; }
+  .pro-btn.is-low { border-color: rgba(255, 71, 126, 0.8); background: linear-gradient(135deg, rgba(255, 71, 126, 0.28), rgba(124, 58, 237, 0.24)); }
+
+  .pro-backdrop {
+    position: fixed; inset: 0; z-index: 2147483644; display: none;
+    align-items: center; justify-content: center; padding: 14px;
+    background: rgba(8, 9, 20, 0.68); backdrop-filter: blur(6px);
+  }
+  .pro-backdrop.show { display: flex; }
+  .pro-modal {
+    width: min(460px, 100%); max-height: 90vh; overflow-y: auto;
+    border-radius: 16px; padding: 18px;
+    background: #ffffff; color: #161529; border: 1px solid rgba(255, 71, 126, 0.35);
+    box-shadow: 0 22px 58px rgba(0, 0, 0, 0.42); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  .pro-modal.dark { background: #141226; color: #f5f3ff; border-color: rgba(255, 71, 126, 0.45); }
+  .pro-modal-hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .pro-badge-top {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+    letter-spacing: 0.05em; background: linear-gradient(135deg, #ff477e, #7c3aed); color: #ffffff; margin-bottom: 5px;
+  }
+  .pro-modal-title { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+  .pro-modal-desc { margin: 0; font-size: 12.2px; opacity: 0.8; line-height: 1.42; }
+  .pro-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 12px 0; }
+  .pro-plan-card {
+    display: flex; flex-direction: column; gap: 4px; padding: 11px; border-radius: 12px;
+    border: 1px solid rgba(124, 58, 237, 0.24); background: rgba(124, 58, 237, 0.06);
+  }
+  .pro-plan-card.featured {
+    border-color: rgba(255, 71, 126, 0.65); background: rgba(255, 71, 126, 0.08);
+  }
+  .pro-plan-tag {
+    align-self: flex-start; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800;
+    background: rgba(124, 58, 237, 0.2); color: #7c3aed;
+  }
+  .pro-modal.dark .pro-plan-tag { color: #d8b4fe; }
+  .pro-plan-card.featured .pro-plan-tag { background: linear-gradient(135deg, #ff477e, #7c3aed); color: #ffffff; }
+  .pro-plan-name { font-size: 13px; font-weight: 750; }
+  .pro-plan-price { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .pro-plan-price span { font-size: 11px; font-weight: 600; opacity: 0.72; }
+  .pro-plan-sub { font-size: 11px; opacity: 0.75; min-height: 15px; }
+  .pro-plan-cta {
+    margin-top: 5px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 7px 10px; border-radius: 9px; text-decoration: none; font-size: 12px; font-weight: 750;
+    background: linear-gradient(135deg, #ff477e, #7c3aed); color: #ffffff; border: none; cursor: pointer;
+  }
+  .pro-plan-cta.secondary { background: rgba(124, 58, 237, 0.14); color: inherit; border: 1px solid rgba(124, 58, 237, 0.32); }
+  .pro-plan-cta.disabled { opacity: 0.55; pointer-events: none; }
+  .pro-perks { margin: 8px 0 12px; padding-left: 17px; font-size: 12px; opacity: 0.85; line-height: 1.48; }
+  .pro-perks li { margin: 3px 0; }
+  .pro-key-box { margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(128, 128, 160, 0.25); }
+  .pro-key-lbl { font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+  .pro-key-row { display: flex; gap: 7px; }
+  .pro-key-input {
+    flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px; font: inherit; font-size: 12.5px;
+    border: 1px solid rgba(128, 128, 160, 0.35); background: rgba(128, 128, 160, 0.08); color: inherit;
+  }
+  .pro-status { margin-top: 6px; font-size: 12px; min-height: 16px; }
+  .pro-status.ok { color: #10b981; font-weight: 700; }
+  .pro-status.err { color: #ef4444; font-weight: 700; }
+  .pro-active-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; border-radius: 11px; margin-bottom: 10px;
+    background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); font-size: 12.5px;
+  }
   `;
 
   function el(tag, props, ...children) {
@@ -566,6 +640,23 @@
       inboundDrag: null,
       outboundDrag: null,
       shelf: [],
+      pro: {
+        paywallEnabled: false,
+        freeQuota: 20,
+        used: 0,
+        remaining: 20,
+        isPro: false,
+        planLabel: "PRO",
+        emailMasked: "",
+        devicesUsed: 1,
+        maxDevices: 3,
+        cancelled: false,
+        endsAt: null,
+        plans: {
+          monthly: { id: "monthly", label: "PRO Mensual", price: "1.99", currency: "USD", interval: "mes", badge: "Flexible", subtitle: "Cancela cuando quieras", checkout_url: "" },
+          annual: { id: "annual", label: "PRO Anual", price: "12.99", currency: "USD", interval: "año", badge: "Ahorra 45%", subtitle: "Equivale a $1.08 USD / mes", checkout_url: "" },
+        },
+      },
     };
 
     // ------------------------------------------------------------ overlays globales (toast + resaltador de destino en WA)
@@ -656,6 +747,10 @@
     }
 
     function showSupportPopup(autoHide = true) {
+      if (state.pro && state.pro.isPro) {
+        hideSupportPopup();
+        return;
+      }
       if (autoHide && supportMuted) return;
       if (autoHide && document.visibilityState !== "visible") {
         pendingSupportReminder = true;
@@ -1222,6 +1317,226 @@
         get len() { return data.end - data.start; },
       };
     }
+
+    // ------------------------------------------------------------ cliente PRO y cuota gratuita (20 stickers) vía service worker
+    function requestProFromBridge(op, extra = {}) {
+      return new Promise((resolve, reject) => {
+        const reqId = "pro_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+        const timeout = setTimeout(() => {
+          window.removeEventListener("message", onReply);
+          reject(new Error("No se pudo conectar con el servicio de licencias."));
+        }, 16000);
+        function onReply(ev) {
+          if (ev.source !== window || !ev.data || ev.data[CHANNEL] !== "proResult" || ev.data.reqId !== reqId) return;
+          clearTimeout(timeout);
+          window.removeEventListener("message", onReply);
+          if (!ev.data.ok) {
+            reject(new Error(ev.data.error || "Error verificando licencia PRO."));
+            return;
+          }
+          resolve(ev.data.state || null);
+        }
+        window.addEventListener("message", onReply);
+        window.postMessage({ [CHANNEL]: "proRequest", reqId, op, ...extra }, window.location.origin);
+      });
+    }
+
+    const proCloseBtn = el("button", { class: "support-popup-close", type: "button", title: "Cerrar", textContent: "×" });
+    const proModalTitle = el("h3", { class: "pro-modal-title" }, "Crea stickers con audio sin límites");
+    const proModalDesc = el("p", { class: "pro-modal-desc" }, "Incluye 20 stickers gratis. Actualiza a PRO para crear sin límites en WhatsApp Web y quitar anuncios en la App Web.");
+    const proActiveTitle = el("strong", null, "✅ Licencia PRO activa");
+    const proActiveMeta = el("div", { style: "font-size:11.5px;opacity:0.8" }, "Stickers ilimitados.");
+    const proDeactivateBtn = el("button", { class: "btn-soft", type: "button", textContent: "Desactivar aquí" });
+    const proActiveBox = el("div", { class: "pro-active-box", style: "display:none" },
+      el("div", null, proActiveTitle, proActiveMeta),
+      proDeactivateBtn);
+    const proPlansGrid = el("div", { class: "pro-plans" });
+    const proPlansWrap = el("div", null,
+      proPlansGrid,
+      el("ul", { class: "pro-perks" },
+        el("li", null, "Stickers con audio ", el("strong", null, "ilimitados"), " en WhatsApp Web y App Web"),
+        el("li", null, "Importación ilimitada de ", el("strong", null, "TikTok (video + audio)"), " y ", el("strong", null, "MyInstants")),
+        el("li", null, "Sin avisos emergentes y ", el("strong", null, "sin anuncios"), " en la App Web"),
+        el("li", null, "Hasta ", el("strong", null, "3 navegadores"), " con la misma clave · Pago seguro vía Gumroad")));
+    const proKeyInput = el("input", { class: "pro-key-input", type: "text", placeholder: "Pega aquí tu clave PRO (Gumroad)…", autocomplete: "off" });
+    const proActivateBtn = el("button", { class: "btn-primary", type: "button", textContent: "Activar PRO" });
+    const proStatusMsg = el("div", { class: "pro-status" });
+    const proModalCard = el("div", { class: "pro-modal" },
+      el("div", { class: "pro-modal-hdr" },
+        el("div", null,
+          el("div", { class: "pro-badge-top" }, "⭐ SONIDOSTICKER PRO"),
+          proModalTitle,
+          proModalDesc),
+        proCloseBtn),
+      proActiveBox,
+      proPlansWrap,
+      el("div", { class: "pro-key-box" },
+        el("div", { class: "pro-key-lbl" }, "¿Ya tienes tu clave de licencia PRO?"),
+        el("div", { class: "pro-key-row" }, proKeyInput, proActivateBtn),
+        proStatusMsg));
+    const proBackdrop = el("div", { class: "pro-backdrop", role: "dialog" }, proModalCard);
+    shadow.append(proBackdrop);
+
+    const proBtn = el("button", {
+      class: "pro-btn",
+      type: "button",
+      title: "Cuota gratuita (20 stickers) y licencia SonidoSticker PRO",
+      textContent: "⭐ PRO",
+    });
+
+    function applyProState(next) {
+      if (next && typeof next === "object") {
+        state.pro = { ...state.pro, ...next };
+      }
+      const st = state.pro;
+      if (st.isPro) {
+        proBtn.textContent = `⭐ ${st.planLabel || "PRO"}`;
+        proBtn.className = "pro-btn is-pro";
+        hideSupportPopup();
+      } else if (st.paywallEnabled) {
+        proBtn.textContent = `⚡ ${st.remaining}/${st.freeQuota}`;
+        proBtn.className = "pro-btn" + (st.remaining <= 5 ? " is-low" : "");
+      } else {
+        proBtn.textContent = `⭐ PRO (${st.used}/${st.freeQuota})`;
+        proBtn.className = "pro-btn";
+      }
+
+      proActiveBox.style.display = st.isPro ? "" : "none";
+      proPlansWrap.style.display = st.isPro ? "none" : "";
+      if (st.isPro) {
+        proActiveTitle.textContent = `✅ ${st.planLabel || "SonidoSticker PRO"} activo`;
+        const parts = [`Dispositivos: ${st.devicesUsed}/${st.maxDevices}`];
+        if (st.emailMasked) parts.push(st.emailMasked);
+        if (st.cancelled && st.endsAt) parts.push(`Activo hasta ${new Date(st.endsAt).toLocaleDateString()}`);
+        proActiveMeta.textContent = parts.join(" · ");
+      }
+
+      proPlansGrid.textContent = "";
+      const ordered = [st.plans && st.plans.monthly, st.plans && st.plans.annual].filter(Boolean);
+      for (const plan of ordered) {
+        const isAnnual = plan.id === "annual";
+        const hasUrl = !!(plan.checkout_url && /^https:\/\//i.test(plan.checkout_url));
+        const cta = hasUrl
+          ? el("a", {
+              class: "pro-plan-cta" + (isAnnual ? "" : " secondary"),
+              href: plan.checkout_url,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              textContent: isAnnual ? "Suscribirme anual" : "Suscribirme mensual",
+            })
+          : el("button", {
+              class: "pro-plan-cta secondary disabled",
+              type: "button",
+              disabled: true,
+              textContent: "Enlace próximamente",
+            });
+        proPlansGrid.append(
+          el("div", { class: "pro-plan-card" + (isAnnual ? " featured" : "") },
+            el("span", { class: "pro-plan-tag" }, plan.badge || (isAnnual ? "Ahorra 45%" : "Flexible")),
+            el("div", { class: "pro-plan-name" }, plan.label || (isAnnual ? "PRO Anual" : "PRO Mensual")),
+            el("div", { class: "pro-plan-price" }, `$${plan.price}`, el("span", null, ` ${plan.currency || "USD"} / ${plan.interval}`)),
+            el("div", { class: "pro-plan-sub" }, plan.subtitle || ""),
+            cta)
+        );
+      }
+    }
+
+    function openProModal(customReason = null) {
+      proModalCard.classList.toggle("dark", detectDarkMode());
+      applyProState();
+      if (customReason) {
+        proModalTitle.textContent = "Alcanzaste los 20 stickers gratis";
+        proModalDesc.textContent = customReason;
+      } else if (state.pro.isPro) {
+        proModalTitle.textContent = "Tu licencia SonidoSticker PRO";
+        proModalDesc.textContent = "Tienes stickers ilimitados activos en este navegador.";
+      } else {
+        proModalTitle.textContent = "Crea stickers con audio sin límites";
+        proModalDesc.textContent = `Plan gratuito: te quedan ${state.pro.remaining} de ${state.pro.freeQuota} stickers. Activa PRO para crear sin límites.`;
+      }
+      proStatusMsg.textContent = "";
+      proStatusMsg.className = "pro-status";
+      proBackdrop.classList.add("show");
+    }
+
+    function closeProModal() {
+      proBackdrop.classList.remove("show");
+    }
+
+    async function refreshProState() {
+      try {
+        const next = await requestProFromBridge("getState");
+        if (next) applyProState(next);
+      } catch (_e) {}
+    }
+
+    async function recordProStickerCreated() {
+      try {
+        const next = await requestProFromBridge("recordUsage");
+        if (next) applyProState(next);
+      } catch (_e) {
+        if (!state.pro.isPro) {
+          state.pro.used += 1;
+          state.pro.remaining = Math.max(0, state.pro.freeQuota - state.pro.used);
+          applyProState();
+        }
+      }
+    }
+
+    function canCreateWithQuota() {
+      const st = state.pro;
+      if (st.isPro) return true;
+      if (!st.paywallEnabled) return true;
+      return st.used < st.freeQuota;
+    }
+
+    async function handleProActivate() {
+      const raw = proKeyInput.value.trim();
+      if (!raw) {
+        proStatusMsg.textContent = "Pega tu clave de licencia primero.";
+        proStatusMsg.className = "pro-status err";
+        return;
+      }
+      proActivateBtn.disabled = true;
+      proStatusMsg.textContent = "Verificando licencia…";
+      proStatusMsg.className = "pro-status";
+      try {
+        const next = await requestProFromBridge("activate", { licenseKey: raw });
+        if (next) applyProState(next);
+        proKeyInput.value = "";
+        proStatusMsg.textContent = "¡Licencia PRO activada! Ya puedes crear stickers ilimitados.";
+        proStatusMsg.className = "pro-status ok";
+        showToast("⭐ SonidoSticker PRO activado.");
+      } catch (err) {
+        proStatusMsg.textContent = err.message || "No se pudo validar la licencia.";
+        proStatusMsg.className = "pro-status err";
+      } finally {
+        proActivateBtn.disabled = false;
+      }
+    }
+
+    proBtn.addEventListener("click", () => { refreshProState(); openProModal(); });
+    proCloseBtn.addEventListener("click", closeProModal);
+    proBackdrop.addEventListener("click", (ev) => { if (ev.target === proBackdrop) closeProModal(); });
+    proActivateBtn.addEventListener("click", handleProActivate);
+    proKeyInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); handleProActivate(); } });
+    proDeactivateBtn.addEventListener("click", async () => {
+      proDeactivateBtn.disabled = true;
+      try {
+        const next = await requestProFromBridge("deactivate");
+        if (next) applyProState(next);
+        proStatusMsg.textContent = "Licencia desactivada en este navegador.";
+        proStatusMsg.className = "pro-status";
+        showToast("Licencia PRO desactivada en este navegador.");
+      } catch (err) {
+        proStatusMsg.textContent = err.message || "Error al desactivar.";
+        proStatusMsg.className = "pro-status err";
+      } finally {
+        proDeactivateBtn.disabled = false;
+      }
+    });
+    applyProState();
+    refreshProState();
 
     // ------------------------------------------------------------ descarga de medios externos vía service worker (TikTok video/audio + MyInstants)
     function requestExternalMediaFromBridge(url, { mode = "audio", preferMusicOnly = false } = {}) {
@@ -1835,6 +2150,10 @@
 
       buildBtn.addEventListener("click", async () => {
         if (!formatApi.ready) return;
+        if (!canCreateWithQuota()) {
+          openProModal(`Ya generaste tus ${state.pro.freeQuota} stickers gratuitos. Suscríbete a SonidoSticker PRO ($1.99/mes o $12.99/año) o pega tu clave para continuar sin límites.`);
+          return;
+        }
         outputArea.style.display = "none";
         persistMeta();
         try {
@@ -1874,6 +2193,7 @@
           previewInfo.textContent = `${durLabel} · ${i.dimension} px${i.fps ? ` · ${i.fps} fps` : ""} · sticker ${formatBytes(i.webpBytes)} · audio ${formatBytes(i.oggBytes)} (${i.audioKbps} kbps)`;
 
           addToSessionShelf(artifact);
+          recordProStickerCreated();
           outputArea.style.display = "";
           setStatus("¡Listo! Arrastra el sticker a cualquier chat de WhatsApp o pulsa «Enviar como sticker».", 1, false);
         } catch (err) {
@@ -2438,7 +2758,7 @@
               el("h2", { class: "brand-title" }, "SonidoSticker"),
               el("span", { class: "pill" }, "100% Local")),
             el("div", { class: "sub" }, "Arrastra stickers desde y hacia WhatsApp"))),
-        el("div", { class: "hdr-actions" }, supportBtn, sideBtn, sizeBtn, closeBtn)),
+        el("div", { class: "hdr-actions" }, proBtn, supportBtn, sideBtn, sizeBtn, closeBtn)),
       el("div", { class: "scroll-body" },
         el("div", { class: "hint-banner" },
           el("span", null, "↔️"),
@@ -2688,6 +3008,7 @@
       state.open = true;
       state.tabs[activeIdx].setVisible(true);
       state.tabs[activeIdx].refresh();
+      refreshProState();
     }
 
     function closeStudio(force = false) {
@@ -2708,7 +3029,10 @@
 
     closeBtn.addEventListener("click", () => closeStudio(false));
     window.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && state.open) closeStudio(false);
+      if (ev.key === "Escape") {
+        if (proBackdrop.classList.contains("show")) closeProModal();
+        else if (state.open) closeStudio(false);
+      }
     });
     window.addEventListener("message", (ev) => {
       if (ev.source === window && ev.data && ev.data[CHANNEL] === "toggleStudio") {

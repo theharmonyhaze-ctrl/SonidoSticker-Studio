@@ -4,6 +4,36 @@
 //    únicamente cuando el usuario pega un enlace y lo solicita de forma explícita.
 
 const WHATSAPP_ORIGIN = "https://web.whatsapp.com/";
+const PRO_API_URL = "https://techbuytoday.com/apps/api_license.php";
+const PRO_RECHECK_MS = 24 * 60 * 60 * 1000;
+const PRO_DEFAULT_CONFIG = {
+  paywall_enabled: false,
+  free_quota: 20,
+  max_devices: 3,
+  gateway: "gumroad",
+  plans: {
+    monthly: {
+      id: "monthly",
+      label: "PRO Mensual",
+      price: "1.99",
+      currency: "USD",
+      interval: "mes",
+      badge: "Flexible",
+      subtitle: "Cancela cuando quieras",
+      checkout_url: "",
+    },
+    annual: {
+      id: "annual",
+      label: "PRO Anual",
+      price: "12.99",
+      currency: "USD",
+      interval: "año",
+      badge: "Ahorra 45%",
+      subtitle: "Equivale a $1.08 USD / mes",
+      checkout_url: "",
+    },
+  },
+};
 const pendingOpenTabs = new Set();
 
 const MAX_DOWNLOAD_BYTES = 40 * 1024 * 1024; // 40 MB máximo de seguridad
@@ -304,6 +334,180 @@ async function resolveExternalLink(rawUrl, { mode = "audio", preferMusicOnly = f
   return await resolveAndDownloadTikTok(info.url, { mode, preferMusicOnly });
 }
 
+// ------------------------------------------------------------------ gestión de cuota gratuita (20 stickers) y licencias PRO
+async function storageRead(keys) {
+  if (!chrome.storage || !chrome.storage.local) return {};
+  return await chrome.storage.local.get(keys);
+}
+
+async function storageWrite(obj) {
+  if (!chrome.storage || !chrome.storage.local) return;
+  await chrome.storage.local.set(obj);
+}
+
+async function getOrCreateDeviceId() {
+  const data = await storageRead(["ss_device_id"]);
+  if (typeof data.ss_device_id === "string" && /^[A-Za-z0-9_\-]{8,64}$/.test(data.ss_device_id)) {
+    return data.ss_device_id;
+  }
+  const bytes = new Uint8Array(12);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const id = "ext-" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  await storageWrite({ ss_device_id: id });
+  return id;
+}
+
+function computeIsPro(license) {
+  if (!license || !license.active || !license.licenseKey) return false;
+  if (license.endsAt) {
+    const ts = Date.parse(license.endsAt);
+    if (Number.isFinite(ts) && ts <= Date.now()) return false;
+  }
+  return true;
+}
+
+function buildProSnapshot(cfg, usageCount, license) {
+  const safeCfg = cfg || PRO_DEFAULT_CONFIG;
+  const freeQuota = Math.max(1, Number(safeCfg.free_quota) || 20);
+  const used = Math.max(0, Number(usageCount) || 0);
+  const isPro = computeIsPro(license);
+  return {
+    paywallEnabled: !!safeCfg.paywall_enabled,
+    freeQuota,
+    used,
+    remaining: Math.max(0, freeQuota - used),
+    isPro,
+    planLabel: (license && license.planLabel) || "PRO",
+    emailMasked: (license && license.emailMasked) || "",
+    devicesUsed: (license && license.devicesUsed) || 1,
+    maxDevices: Math.max(1, Number(safeCfg.max_devices) || 3),
+    cancelled: !!(license && license.cancelled),
+    endsAt: (license && license.endsAt) || null,
+    plans: safeCfg.plans || PRO_DEFAULT_CONFIG.plans,
+  };
+}
+
+async function fetchRemoteProConfig(cachedCfg) {
+  try {
+    const resp = await fetchWithTimeout(PRO_API_URL + "?action=config", { cache: "no-store" }, 10000);
+    if (!resp.ok) return cachedCfg || PRO_DEFAULT_CONFIG;
+    const data = await resp.json();
+    if (data && data.ok) {
+      const cfg = {
+        paywall_enabled: !!data.paywall_enabled,
+        free_quota: Math.max(1, Number(data.free_quota) || 20),
+        max_devices: Math.max(1, Number(data.max_devices) || 3),
+        gateway: data.gateway || "gumroad",
+        plans: data.plans || PRO_DEFAULT_CONFIG.plans,
+        fetchedAt: Date.now(),
+      };
+      await storageWrite({ ss_pro_config: cfg });
+      return cfg;
+    }
+  } catch (_e) {}
+  return cachedCfg || PRO_DEFAULT_CONFIG;
+}
+
+async function verifyLicenseRemote(rawKey, { silent = false } = {}) {
+  const cleanKey = String(rawKey || "").trim();
+  if (!cleanKey) throw new Error("Ingresa tu clave de licencia PRO.");
+  const deviceId = await getOrCreateDeviceId();
+  const resp = await fetchWithTimeout(
+    PRO_API_URL,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "verify", license_key: cleanKey, device_id: deviceId }),
+    },
+    15000
+  );
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok || !data || !data.ok || !data.active) {
+    const msg = (data && data.error) || `No se pudo verificar la licencia (HTTP ${resp.status}).`;
+    if (silent && resp.status >= 400 && resp.status < 500) {
+      await storageWrite({ ss_pro_license: null });
+    }
+    throw new Error(msg);
+  }
+  const license = {
+    active: true,
+    licenseKey: cleanKey,
+    plan: data.plan || "pro",
+    planLabel: data.plan_label || "PRO",
+    cancelled: !!data.cancelled,
+    endsAt: data.ends_at || null,
+    emailMasked: data.email_masked || "",
+    devicesUsed: Number(data.devices_used) || 1,
+    checkedAt: Date.now(),
+  };
+  await storageWrite({ ss_pro_license: license });
+  return license;
+}
+
+async function handleProRequest(op, payload) {
+  const stored = await storageRead(["ss_pro_config", "ss_usage_count", "ss_pro_license"]);
+  let cfg = stored.ss_pro_config || PRO_DEFAULT_CONFIG;
+  let usage = Math.max(0, Number(stored.ss_usage_count) || 0);
+  let license = stored.ss_pro_license || null;
+
+  if (op === "getState") {
+    const cfgAge = Date.now() - (Number(cfg.fetchedAt) || 0);
+    if (cfgAge > 5 * 60 * 1000) {
+      cfg = await fetchRemoteProConfig(cfg);
+    }
+    if (license && license.licenseKey) {
+      const licAge = Date.now() - (Number(license.checkedAt) || 0);
+      if (licAge >= PRO_RECHECK_MS) {
+        try {
+          license = await verifyLicenseRemote(license.licenseKey, { silent: true });
+        } catch (_e) {
+          const fresh = await storageRead(["ss_pro_license"]);
+          license = fresh.ss_pro_license || null;
+        }
+      }
+    }
+    return { ok: true, state: buildProSnapshot(cfg, usage, license) };
+  }
+
+  if (op === "recordUsage") {
+    if (!computeIsPro(license)) {
+      usage += 1;
+      await storageWrite({ ss_usage_count: usage });
+    }
+    return { ok: true, state: buildProSnapshot(cfg, usage, license) };
+  }
+
+  if (op === "activate") {
+    cfg = await fetchRemoteProConfig(cfg);
+    license = await verifyLicenseRemote(payload && payload.licenseKey, { silent: false });
+    return { ok: true, state: buildProSnapshot(cfg, usage, license) };
+  }
+
+  if (op === "deactivate") {
+    const oldKey = license && license.licenseKey;
+    license = null;
+    await storageWrite({ ss_pro_license: null });
+    if (oldKey) {
+      try {
+        const deviceId = await getOrCreateDeviceId();
+        await fetchWithTimeout(
+          PRO_API_URL,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "deactivate", license_key: oldKey, device_id: deviceId }),
+          },
+          10000
+        );
+      } catch (_e) {}
+    }
+    return { ok: true, state: buildProSnapshot(cfg, usage, license) };
+  }
+
+  return { ok: false, error: "Operación PRO no reconocida." };
+}
+
 // ------------------------------------------------------------------ control del botón y mensajes
 async function requestStudioToggle(tabId) {
   try {
@@ -355,6 +559,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         error: err && err.name === "AbortError"
           ? "Tiempo de espera agotado al descargar el medio."
           : String((err && err.message) || err || "Error desconocido al leer el enlace."),
+      }));
+    return true;
+  }
+
+  if (message.sonidoStickerAction === "proRequest") {
+    handleProRequest(message.op, message)
+      .then((res) => sendResponse(res))
+      .catch((err) => sendResponse({
+        ok: false,
+        error: String((err && err.message) || err || "Error verificando licencia PRO."),
       }));
     return true;
   }

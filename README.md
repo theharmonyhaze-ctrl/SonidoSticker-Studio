@@ -24,9 +24,12 @@ Arrastra stickers directamente desde WhatsApp Web para agregarles sonido, extrae
 - **Encuadre y personalización**:
   - Encuadre **Ajustar** (bordes transparentes), **Rellenar** (cuadrado completo) o **Círculo** (sticker redondo).
   - Selector de **emoji**, **nombre del paquete**, **autor**, **normalización de volumen** y matriz inteligente de resolución × FPS optimizada para respetar el límite de **1 MB** de WhatsApp.
+- **Plan Gratuito + SonidoSticker PRO**:
+  - Incluye **20 stickers con audio gratis** para probar todas las funciones.
+  - Con **SonidoSticker PRO** ($1.99 USD/mes o $12.99 USD/año, gestionado de forma segura mediante Gumroad) obtienes stickers ilimitados hasta en 3 navegadores y navegación sin anuncios en la App Web.
 - **Procesamiento local y privacidad**:
   - Toda la conversión multimedia (WebP animado/estático, codificación Opus/Ogg, recorte y envío) ocurre **100% en tu navegador**, sin rastreadores ni registro de chats.
-  - Solo se realiza una consulta externa en el momento en que tú pegas un enlace de TikTok y pulsas **Extraer audio**.
+  - La extensión **no contiene publicidad**. Solo se consulta red cuando pegas manualmente un enlace de TikTok/MyInstants o al verificar una clave de licencia PRO.
 
 ---
 
