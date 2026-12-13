@@ -24,6 +24,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btnPro" class="btn-pro" type="button" title="Estado de cuota gratuita y plan SonidoSticker PRO">⭐ PRO</button>
         <button id="btnSupport" class="btn-support" type="button" title="Apoyar el proyecto vía PayPal">💛 Apoyar</button>
         <a id="btnExtTop" class="btn-outline" href="https://github.com/theharmonyhaze-ctrl/SonidoSticker-Studio/releases/latest/download/SonidoSticker_Studio.zip" target="_blank" rel="noopener noreferrer">🧩 Extensión Chrome</a>
         <button id="btnTheme" class="btn-icon-round" type="button" title="Cambiar tema claro / oscuro">🌙</button>
@@ -54,6 +55,15 @@
         <li>Pulsa <strong>Cargar extensión sin empaquetar</strong> y elige la carpeta <code>SonidoSticker_Studio</code>.</li>
         <li>Recarga WhatsApp Web y pulsa el ícono de <strong>SonidoSticker Studio</strong> para arrastrar stickers en ambos sentidos.</li>
       </ol>
+    </section>
+
+    <!-- Espacio publicitario superior (Google AdSense — solo App Web, oculto automáticamente en PRO) -->
+    <section id="adSlotTop" class="ad-slot-wrap hidden" aria-label="Publicidad">
+      <div class="ad-slot-bar">
+        <span>Publicidad</span>
+        <button type="button" class="ad-remove-pro">✨ Quitar anuncios con PRO</button>
+      </div>
+      <div class="ad-slot-body"></div>
     </section>
 
     <!-- Selector de modo -->
@@ -115,14 +125,75 @@
             </div>
             <div class="gallery-strip" id="galleryStrip"></div>
           </div>
+
+          <!-- Espacio publicitario lateral (solo App Web, oculto en PRO) -->
+          <div id="adSlotSidebar" class="ad-slot-wrap ad-slot-side hidden" aria-label="Publicidad">
+            <div class="ad-slot-bar">
+              <span>Publicidad</span>
+              <button type="button" class="ad-remove-pro">✨ Sin anuncios</button>
+            </div>
+            <div class="ad-slot-body"></div>
+          </div>
         </div>
       </aside>
     </div>
+
+    <!-- Espacio publicitario inferior (solo App Web, oculto en PRO) -->
+    <section id="adSlotBottom" class="ad-slot-wrap hidden" aria-label="Publicidad">
+      <div class="ad-slot-bar">
+        <span>Publicidad</span>
+        <button type="button" class="ad-remove-pro">✨ Quitar anuncios con PRO</button>
+      </div>
+      <div class="ad-slot-body"></div>
+    </section>
   </main>
 
   <footer class="footer">
-    <span>SonidoSticker Studio · Procesamiento multimedia local con WebCodecs y WebAudio · Proyecto independiente no afiliado a WhatsApp, Meta ni TikTok.</span>
+    <span>SonidoSticker Studio · Procesamiento multimedia local con WebCodecs y WebAudio · <a href="privacidad.html" style="color:var(--accent);text-decoration:none;font-weight:600">Política de Privacidad</a> · Proyecto independiente no afiliado a WhatsApp, Meta ni TikTok.</span>
   </footer>
+
+  <!-- Modal SonidoSticker PRO (Mensual $1.99 / Anual $12.99 vía Gumroad) -->
+  <div id="proBackdrop" class="pro-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+    <div class="pro-modal">
+      <div class="pro-modal-hdr">
+        <div>
+          <div class="pro-badge-top">⭐ SONIDOSTICKER PRO</div>
+          <h2 id="proModalTitle">Crea stickers con audio sin límites</h2>
+          <p id="proModalDesc" class="pro-modal-desc">Incluye 20 stickers gratis. Actualiza a PRO para crear stickers ilimitados en la extensión y navegar sin anuncios en la App Web.</p>
+        </div>
+        <button id="proCloseBtn" class="support-popup-close" type="button" title="Cerrar">×</button>
+      </div>
+
+      <div id="proActiveBox" class="pro-active-box hidden">
+        <div class="pro-active-top">
+          <div>
+            <strong id="proActiveTitle">✅ Licencia PRO activa</strong>
+            <div id="proActiveMeta" class="muted">Stickers ilimitados y sin publicidad.</div>
+          </div>
+          <button id="proDeactivateBtn" class="btn-soft" type="button">Desactivar aquí</button>
+        </div>
+      </div>
+
+      <div id="proPlansSection">
+        <div class="pro-plans" id="proPlansGrid"></div>
+        <ul class="pro-perks">
+          <li>Stickers con audio <strong>ilimitados</strong> en WhatsApp Web y App Web</li>
+          <li>Importación ilimitada desde <strong>TikTok (video + audio)</strong> y <strong>MyInstants</strong></li>
+          <li><strong>Sin publicidad</strong> en la App Web ni avisos emergentes</li>
+          <li>Una misma clave funciona hasta en <strong>3 navegadores</strong> · Pago seguro con tarjeta o PayPal vía Gumroad</li>
+        </ul>
+      </div>
+
+      <div class="pro-key-box">
+        <label for="proKeyInput" class="pro-key-lbl">¿Ya tienes tu clave de licencia PRO?</label>
+        <div class="pro-key-row">
+          <input id="proKeyInput" type="text" placeholder="Pega aquí tu clave recibida por correo (Gumroad)…" autocomplete="off">
+          <button id="proActivateBtn" class="btn-primary" type="button">Activar PRO</button>
+        </div>
+        <div id="proStatusMsg" class="pro-status"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast -->
   <div id="toast" class="toast" role="status"></div>
@@ -149,6 +220,8 @@
 
   <script src="js/codecs.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/pro_client.js"></script>
+  <script src="js/ads_config.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

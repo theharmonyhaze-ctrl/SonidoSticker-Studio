@@ -140,6 +140,7 @@
     }, 18000);
   }
   function openSupport(autoHide = false) {
+    if (App.pro && App.pro.getState().isPro) { hideSupport(); return; }
     if (autoHide && document.visibilityState !== "visible") { pendingSupport = true; return; }
     pendingSupport = false;
     supportPopup.classList.add("show");
@@ -160,6 +161,153 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && pendingSupport) openSupport(true);
   });
+
+  // ------------------------------------------------------------ SonidoSticker PRO + cuota gratuita (20 stickers) + AdSense
+  const btnPro = document.getElementById("btnPro");
+  const proBackdrop = document.getElementById("proBackdrop");
+  const proCloseBtn = document.getElementById("proCloseBtn");
+  const proModalTitle = document.getElementById("proModalTitle");
+  const proModalDesc = document.getElementById("proModalDesc");
+  const proActiveBox = document.getElementById("proActiveBox");
+  const proActiveTitle = document.getElementById("proActiveTitle");
+  const proActiveMeta = document.getElementById("proActiveMeta");
+  const proDeactivateBtn = document.getElementById("proDeactivateBtn");
+  const proPlansSection = document.getElementById("proPlansSection");
+  const proPlansGrid = document.getElementById("proPlansGrid");
+  const proKeyInput = document.getElementById("proKeyInput");
+  const proActivateBtn = document.getElementById("proActivateBtn");
+  const proStatusMsg = document.getElementById("proStatusMsg");
+
+  function openProModal(customReason = null) {
+    renderProUi(App.pro ? App.pro.getState() : null);
+    if (customReason) {
+      proModalTitle.textContent = "Límite gratuito alcanzado";
+      proModalDesc.textContent = customReason;
+    } else if (App.pro && App.pro.getState().isPro) {
+      proModalTitle.textContent = "Tu cuenta SonidoSticker PRO";
+      proModalDesc.textContent = "Disfrutas stickers ilimitados y navegación sin publicidad.";
+    } else {
+      const st = App.pro ? App.pro.getState() : { freeQuota: 20, remaining: 20 };
+      proModalTitle.textContent = "Crea stickers con audio sin límites";
+      proModalDesc.textContent = `Plan gratuito: te quedan ${st.remaining} de ${st.freeQuota} stickers. Actualiza a PRO para crear sin límite y quitar la publicidad de la App Web.`;
+    }
+    proStatusMsg.textContent = "";
+    proStatusMsg.className = "pro-status";
+    proBackdrop.classList.remove("hidden");
+  }
+
+  function closeProModal() {
+    proBackdrop.classList.add("hidden");
+  }
+
+  function renderProUi(st) {
+    if (!st) return;
+    if (st.isPro) {
+      btnPro.textContent = `⭐ ${st.planLabel || "PRO"}`;
+      btnPro.className = "btn-pro is-pro";
+      hideSupport();
+    } else if (st.paywallEnabled) {
+      btnPro.textContent = `⚡ Gratis: ${st.remaining}/${st.freeQuota}`;
+      btnPro.className = "btn-pro" + (st.remaining <= 5 ? " is-low" : "");
+    } else {
+      btnPro.textContent = `⭐ PRO (${st.used}/${st.freeQuota})`;
+      btnPro.className = "btn-pro";
+    }
+
+    if (window.SonidoStickerAds) {
+      window.SonidoStickerAds.setPro(st.isPro, () => openProModal());
+    }
+
+    proActiveBox.classList.toggle("hidden", !st.isPro);
+    proPlansSection.classList.toggle("hidden", st.isPro);
+    if (st.isPro) {
+      proActiveTitle.textContent = `✅ ${st.planLabel || "SonidoSticker PRO"} activo`;
+      const parts = [`Dispositivos: ${st.devicesUsed}/${st.maxDevices}`];
+      if (st.emailMasked) parts.push(st.emailMasked);
+      if (st.cancelled && st.endsAt) parts.push(`Activo hasta ${new Date(st.endsAt).toLocaleDateString()}`);
+      proActiveMeta.textContent = parts.join(" · ");
+    }
+
+    proPlansGrid.textContent = "";
+    const ordered = [st.plans && st.plans.monthly, st.plans && st.plans.annual].filter(Boolean);
+    for (const plan of ordered) {
+      const isAnnual = plan.id === "annual";
+      const hasUrl = !!(plan.checkout_url && /^https:\/\//i.test(plan.checkout_url));
+      const cta = hasUrl
+        ? el("a", {
+            class: "pro-plan-btn" + (isAnnual ? "" : " secondary"),
+            href: plan.checkout_url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            textContent: isAnnual ? "Suscribirme anual" : "Suscribirme mensual",
+          })
+        : el("button", {
+            class: "pro-plan-btn secondary disabled",
+            type: "button",
+            disabled: true,
+            textContent: "Enlace de pago próximamente",
+          });
+      proPlansGrid.append(
+        el("div", { class: "pro-plan-card" + (isAnnual ? " featured" : "") },
+          el("span", { class: "pro-plan-tag" }, plan.badge || (isAnnual ? "Mejor valor" : "Mensual")),
+          el("div", { class: "pro-plan-name" }, plan.label || (isAnnual ? "PRO Anual" : "PRO Mensual")),
+          el("div", { class: "pro-plan-price" }, `$${plan.price}`, el("span", null, ` ${plan.currency || "USD"} / ${plan.interval}`)),
+          el("div", { class: "pro-plan-sub" }, plan.subtitle || ""),
+          cta)
+      );
+    }
+  }
+
+  btnPro.addEventListener("click", () => openProModal());
+  proCloseBtn.addEventListener("click", closeProModal);
+  proBackdrop.addEventListener("click", (ev) => { if (ev.target === proBackdrop) closeProModal(); });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !proBackdrop.classList.contains("hidden")) closeProModal(); });
+
+  async function doActivateKey() {
+    if (!App.pro) return;
+    const raw = proKeyInput.value.trim();
+    if (!raw) {
+      proStatusMsg.textContent = "Pega tu clave de licencia primero.";
+      proStatusMsg.className = "pro-status err";
+      return;
+    }
+    proActivateBtn.disabled = true;
+    proStatusMsg.textContent = "Verificando licencia…";
+    proStatusMsg.className = "pro-status";
+    try {
+      await App.pro.activate(raw);
+      proKeyInput.value = "";
+      proStatusMsg.textContent = "¡Licencia PRO activada! Ya tienes stickers ilimitados y navegación sin anuncios.";
+      proStatusMsg.className = "pro-status ok";
+      showToast("⭐ SonidoSticker PRO activado.");
+    } catch (err) {
+      proStatusMsg.textContent = err.message || "No se pudo validar la licencia.";
+      proStatusMsg.className = "pro-status err";
+    } finally {
+      proActivateBtn.disabled = false;
+    }
+  }
+  proActivateBtn.addEventListener("click", doActivateKey);
+  proKeyInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); doActivateKey(); } });
+  proDeactivateBtn.addEventListener("click", async () => {
+    if (!App.pro) return;
+    proDeactivateBtn.disabled = true;
+    await App.pro.deactivate();
+    proDeactivateBtn.disabled = false;
+    proStatusMsg.textContent = "Licencia desactivada en este navegador.";
+    proStatusMsg.className = "pro-status";
+    showToast("Licencia desactivada en este navegador.");
+  });
+
+  if (App.pro) {
+    App.pro.onChange(renderProUi);
+    App.pro.init().then((st) => {
+      renderProUi(st);
+      if (window.SonidoStickerAds) window.SonidoStickerAds.init(st.isPro, () => openProModal());
+    });
+  } else if (window.SonidoStickerAds) {
+    window.SonidoStickerAds.init(false, () => openProModal());
+  }
 
   // ------------------------------------------------------------ vista previa estilo WhatsApp + galería
   const waEmptyState = document.getElementById("waEmptyState");
@@ -707,6 +855,11 @@
 
     buildBtn.addEventListener("click", async () => {
       if (!formatApi.ready) return;
+      if (App.pro && !App.pro.canCreateSticker()) {
+        const st = App.pro.getState();
+        openProModal(`Ya utilizaste tus ${st.freeQuota} stickers gratuitos. Suscríbete a SonidoSticker PRO ($1.99/mes o $12.99/año) o activa tu clave para crear stickers ilimitados.`);
+        return;
+      }
       saveMeta();
       try {
         const artifact = await runExclusive(async (signal) => {
@@ -719,6 +872,7 @@
             });
           } finally { if (prep.temp) App.engine.releaseAnalysis(prep.analysis); }
         });
+        if (App.pro) App.pro.recordStickerCreated();
         showBuiltSticker(artifact, getBase());
         setStatus("¡Sticker creado! Tócalo en la vista previa de la derecha o descárgalo.", 1, false);
         showToast("✨ Sticker con audio listo para probar y descargar.");

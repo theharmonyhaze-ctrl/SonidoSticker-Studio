@@ -29,7 +29,7 @@
     <a class="back-link" href="index.html">← Volver a SonidoSticker Studio</a>
     <article class="policy-card">
       <h1>Política de Privacidad — SonidoSticker Studio</h1>
-      <div class="policy-meta">Última actualización: 27 de noviembre de 2026 · Aplica a la extensión de navegador y la aplicación web SonidoSticker Studio.</div>
+      <div class="policy-meta">Última actualización: 13 de diciembre de 2026 · Aplica a la extensión de navegador y la aplicación web SonidoSticker Studio.</div>
 
       <h2>1. Resumen general</h2>
       <p>
@@ -48,11 +48,12 @@
       <ul>
         <li><strong><code>https://web.whatsapp.com/*</code></strong>: necesario únicamente para mostrar el panel lateral de SonidoSticker Studio dentro de WhatsApp Web, permitir arrastrar stickers locales y enviar el sticker con audio creado por el usuario mediante la propia interfaz de WhatsApp Web.</li>
         <li><strong>Dominios de medios públicos (<code>tikwm.com</code>, CDN de TikTok y <code>myinstants.com</code>)</strong>: se utilizan <strong>exclusivamente</strong> cuando el usuario pega de forma manual un enlace público de TikTok o MyInstants y pulsa el botón de descarga. En ese instante se solicita únicamente el video o sonido público del enlace indicado para cargarlo en el recortador local; no se envían datos personales ni de WhatsApp.</li>
+        <li><strong><code>https://techbuytoday.com/*</code> y permiso <code>storage</code></strong>: se utilizan únicamente para consultar la configuración del plan gratuito/PRO, validar una clave de licencia PRO introducida voluntariamente por el usuario (vía Gumroad) y guardar en el dispositivo el estado local de cuota y preferencias.</li>
       </ul>
 
       <h2>4. Almacenamiento local</h2>
       <p>
-        La extensión y la aplicación web guardan únicamente preferencias básicas de interfaz en el almacenamiento local del navegador (<code>localStorage</code>), como la pestaña activa, posición del panel, tema claro/oscuro y metadatos opcionales del paquete de stickers escritos por el usuario (emoji, nombre de paquete y autor). Estos datos permanecen exclusivamente en tu dispositivo y puedes borrarlos limpiando los datos del sitio en tu navegador.
+        La extensión y la aplicación web guardan preferencias básicas de interfaz, el contador local de cuota gratuita y, si el usuario activa una suscripción, su clave de licencia PRO y un identificador anónimo de dispositivo en el almacenamiento local del navegador (<code>chrome.storage.local</code> / <code>localStorage</code>). Estos datos no contienen información de tus chats ni archivos multimedia.
       </p>
 
       <h2>5. Acceso al micrófono</h2>
@@ -60,10 +61,12 @@
         El micrófono solo se activa si el usuario pulsa explícitamente el botón «Grabar voz» y concede permiso en su navegador. El audio grabado permanece únicamente en memoria local para ser convertido en sticker y nunca se envía a servidores propios.
       </p>
 
-      <h2>6. Enlaces externos</h2>
-      <p>
-        La interfaz incluye un botón opcional para realizar aportes voluntarios a través de PayPal. Al pulsarlo se abre el sitio oficial de PayPal en una pestaña nueva, sujeto a la política de privacidad de PayPal.
-      </p>
+      <h2>6. Suscripción PRO, pagos y publicidad</h2>
+      <ul>
+        <li><strong>Suscripción PRO (opcional):</strong> Los pagos de planes mensuales o anuales se procesan de forma externa y segura a través de <strong>Gumroad</strong> (Merchant of Record). SonidoSticker Studio nunca recibe ni almacena números de tarjeta ni datos bancarios; únicamente valida la clave de licencia PRO mediante un identificador de dispositivo anónimo (máx. 3 navegadores).</li>
+        <li><strong>Publicidad solo en la App Web:</strong> La aplicación web (<code>techbuytoday.com/apps/</code>) puede mostrar anuncios mediante Google AdSense para usuarios sin licencia PRO (los usuarios PRO navegan sin anuncios). <strong>La extensión de Chrome/Brave/Edge nunca muestra ni inyecta publicidad de terceros.</strong></li>
+        <li><strong>Aportes voluntarios:</strong> La interfaz puede incluir enlaces opcionales a PayPal en una pestaña nueva, sujetos a la política de privacidad de PayPal.</li>
+      </ul>
 
       <h2>7. Contacto y actualizaciones</h2>
       <p>
@@ -74,7 +77,7 @@
       <hr style="border:none;border-top:1px solid var(--line);margin:24px 0">
       <h2>Privacy Policy Summary (English)</h2>
       <p>
-        <strong>SonidoSticker Studio</strong> processes all images, stickers, GIFs, videos, microphone recordings, WebP frames, and Ogg/Opus audio locally inside the user's browser. We do not collect, store, track, sell, or transmit personal data, chat messages, contacts, or WhatsApp sessions. Host permissions for <code>https://web.whatsapp.com/*</code> are used solely to render the studio panel and send user-created audio stickers through WhatsApp Web; TikTok/CDN and <code>myinstants.com</code> host permissions are used exclusively when the user manually pastes a public TikTok or MyInstants link and clicks import. Only basic UI preferences are stored locally via <code>localStorage</code>.
+        <strong>SonidoSticker Studio</strong> processes all images, stickers, GIFs, videos, microphone recordings, WebP frames, and Ogg/Opus audio locally inside the user's browser. We do not collect, store, track, sell, or transmit personal data, chat messages, contacts, or WhatsApp sessions. Host permissions for <code>https://web.whatsapp.com/*</code> are used solely to render the studio panel and send user-created audio stickers through WhatsApp Web; TikTok/CDN and <code>myinstants.com</code> host permissions are used exclusively when the user manually pastes a public link; <code>https://techbuytoday.com/*</code> and <code>storage</code> are used exclusively to check plan configuration, verify optional PRO license keys (processed externally by Gumroad), and store local free-tier quota and UI preferences. The Chrome/Brave/Edge extension contains zero advertisements; optional Google AdSense ads apply exclusively to the standalone Web App for non-PRO visitors.
       </p>
     </article>
   </main>
